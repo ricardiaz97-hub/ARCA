@@ -2,10 +2,12 @@
    - Cada teléfono activa sus avisos en Tú → “Avisos en este teléfono”. La suscripción se guarda en el servidor
      (tabla privada arca_private, por correo), nunca en arca_records.
    - Arca avisa cuando: te programan en un servicio o te asignan una tarea (como el correo), un día antes de servir
-     (lo manda Vercel cada tarde) y con cada movimiento de la votación de comida.
+     (lo manda Vercel cada tarde), con cada movimiento de la votación de comida y de las ventas (también en JEV+).
    - El servidor arma los textos con lo guardado en Supabase; el teléfono solo dice qué cambió. */
-const PU_PREFS=[['asignaciones','Cuando te programan en un servicio o te asignan una tarea'],['recordatorios','Un día antes de servir y cuando una tarea vence mañana'],['comida','Votación de comida: quién votó, qué escogió cada quien y quién ganó']];
-const PU_DEF={asignaciones:true,recordatorios:true,comida:true};
+const PU_PREFS=[['asignaciones','Cuando te programan en un servicio o te asignan una tarea'],['recordatorios','Un día antes de servir y cuando una tarea vence mañana'],['comida','Votación de comida: quién votó, qué escogió cada quien y quién ganó'],['ventas','Ventas: quién va a traer qué y un día antes de la fecha límite']];
+const PU_DEF={asignaciones:true,recordatorios:true,comida:true,ventas:true};
+/* En JEV+ solo aplican los avisos de ventas (por ahora) */
+const puPrefs=()=>SPACE==='philly'?PU_PREFS:PU_PREFS.filter(([k])=>k==='ventas');
 const puOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const puIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const puStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -40,16 +42,16 @@ async function puSetPref(k,v){PU.prefs={...PU.prefs,[k]:v};try{localStorage.setI
   const s=await puSub();if(s)puSave(s).then(()=>toast('Guardado.')).catch(e=>toast(e.message))}
 
 /* Panel en Tú */
-function pushPanel(){if(SPACE!=='philly'||!ME)return '';if(!PU.state){puRefresh();return ''}
+function pushPanel(){if(!ME)return '';if(!PU.state){puRefresh();return ''}
   const st=PU.state,b=PU.busy?' disabled':'';
   if(st==='on')return `<details class="tcard tfold pu-card" data-fold="avisos" ${foldAttr('avisos')}><summary><h2 class="th2">Avisos en este teléfono</h2><p class="small">✓ Activados</p></summary>
-    <div class="checks">${PU_PREFS.map(([k,l])=>`<label><input type="checkbox" data-pupref="${k}" ${PU.prefs[k]!==false?'checked':''}> ${esc(l)}</label>`).join('')}</div>
+    <div class="checks">${puPrefs().map(([k,l])=>`<label><input type="checkbox" data-pupref="${k}" ${PU.prefs[k]!==false?'checked':''}> ${esc(l)}</label>`).join('')}</div>
     <div class="pu-row" style="margin-top:12px"><button class="btn sm" data-pu="test"${b}>Mandar un aviso de prueba</button><button class="btn ghost sm" data-pu="off"${b}>Apagar en este teléfono</button></div></details>`;
   const body=st==='ios-install'?`<p class="small" style="margin:0">En iPhone los avisos solo llegan si Arca está en tu pantalla de inicio:</p>
       <ol class="pu-steps small"><li>Abre Arca en <b>Safari</b>.</li><li>Toca <b>Compartir</b> (el cuadro con la flecha).</li><li>Elige <b>Agregar a pantalla de inicio</b>.</li><li>Abre Arca desde ese ícono y vuelve aquí para activar los avisos.</li></ol>`
     :st==='denied'?`<p class="small" style="margin:0">Bloqueaste los avisos de Arca en este navegador. Para activarlos, abre la configuración del sitio (el candado junto a la dirección o Ajustes → Notificaciones) y permite las notificaciones de Arca.</p>`
     :st==='unsupported'?`<p class="small" style="margin:0">Este navegador no puede recibir avisos. Usa Chrome en Android o Safari en iPhone (con Arca en la pantalla de inicio).</p>`
-    :`<p class="small" style="margin:0 0 10px">Te llega un aviso cuando te programan, un día antes de servir y con la votación de comida.</p><button class="btn primary" data-pu="on"${b}>${PU.busy?'Activando…':'Activar avisos'}</button>`;
+    :`<p class="small" style="margin:0 0 10px">${SPACE==='philly'?'Te llega un aviso cuando te programan, un día antes de servir, con la votación de comida y con las ventas.':'Te llega un aviso cuando alguien escoge qué traer a una venta y un día antes de la fecha límite.'}</p><button class="btn primary" data-pu="on"${b}>${PU.busy?'Activando…':'Activar avisos'}</button>`;
   return `<section class="tcard pu-card"><h2 class="th2">🔔 Avisos en este teléfono</h2>${body}</section>`}
 
 /* Enviar (el servidor revisa permisos y arma el texto) */
@@ -85,8 +87,10 @@ async function puTest(){try{const g=await navigator.serviceWorker.getRegistratio
     fields:[{id:'d',label:'Diagnóstico',type:'textarea',value:info}],onSave:async()=>{try{await navigator.clipboard.writeText(info);toast('Copiado.')}catch(_){toast('Selecciona el texto y cópialo.')}}})}
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pupref)puSetPref(t.dataset.pupref,t.checked)});
 /* Al tocar un aviso con Arca abierta: ir a la pantalla del aviso */
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const r=e.data&&e.data.arcaRoute;if(!r)return;
-  if(e.data.comidaId)ui.comidaId=e.data.comidaId;try{go(r)}catch(_){}});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',async e=>{const r=e.data&&e.data.arcaRoute;if(!r)return;
+  /* Un aviso de otro espacio (p. ej. una venta de JEV+ con Philly abierto): primero cambia de espacio */
+  const sp=e.data.space;if(sp&&sp!==SPACE&&typeof SPACES!=='undefined'&&SPACES.includes(sp))try{await switchSpace(sp)}catch(_){}
+  if(e.data.comidaId)ui.comidaId=e.data.comidaId;if(e.data.ventaId)ui.ventaId=e.data.ventaId;try{go(r)}catch(_){}});
 /* Que el teléfono use siempre el sw.js más nuevo (el viejo no sabía mostrar avisos) */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.getRegistration('/').then(g=>g&&g.update()).catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PU.state)puRefresh()});

@@ -12,7 +12,7 @@ self.addEventListener('push', e => {
     icon: '/img/icon-192.png',
     tag: d.tag || undefined,
     renotify: !!d.tag,
-    data: { url: d.url || '/#turno', route: d.route || '', comidaId: d.comidaId || '' }
+    data: { url: d.url || '/#turno', route: d.route || '', comidaId: d.comidaId || '', ventaId: d.ventaId || '', space: d.space || '' }
   }));
 });
 
@@ -24,7 +24,7 @@ self.addEventListener('notificationclick', e => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const open = list.find(c => c.url.startsWith(self.location.origin));
     if (open) {
-      if (d.route) open.postMessage({ arcaRoute: d.route, comidaId: d.comidaId });
+      if (d.route) open.postMessage({ arcaRoute: d.route, comidaId: d.comidaId, ventaId: d.ventaId, space: d.space });
       return open.focus();
     }
     return self.clients.openWindow(url);

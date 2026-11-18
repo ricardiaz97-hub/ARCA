@@ -1,0 +1,29 @@
+/* ===== Ventas “Yo traeré esto” (ventas.js) · usa también las piezas fd-* de comida.css · color del espacio (--acc) ===== */
+.vn-seed{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:10px 14px;font-size:.9rem;color:var(--muted);
+  background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line)}
+.fd-b-tag.vn-hot{color:var(--warn,#FFB020)}
+.vn-due{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.vn-due>span{font-size:1.3rem;line-height:1}
+.vn-due>div{display:grid;gap:2px}
+.vn-due.soon{background:color-mix(in srgb,var(--warn,#FFB020) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn,#FFB020) 55%,transparent)}
+.vn-due.late{background:color-mix(in srgb,var(--bad,#FF5A5A) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad,#FF5A5A) 50%,transparent)}
+.vn-bar{height:8px;margin:0 0 16px;background:rgba(255,255,255,.08);overflow:hidden}
+.vn-bar i{display:block;height:100%;width:var(--w,0%);background:linear-gradient(90deg,var(--acc),var(--acc-hi));transition:width .4s cubic-bezier(.23,1,.32,1)}
+.vn-bar.sm{height:5px;margin:6px 0 0}
+.vn-items{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.vn-it{padding:12px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line)}
+.vn-it.mine{box-shadow:inset 0 0 0 1px var(--accent-line),0 0 22px -14px var(--acc-glow)}
+.vn-it.full .vn-it-n{color:var(--ok)}
+.vn-it-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.vn-it-n{font-weight:700;overflow-wrap:anywhere}
+.vn-it-c{flex:none;font-variant-numeric:tabular-nums;font-weight:800;color:var(--acc-hi)}
+.vn-who{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vn-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;font-size:.8rem;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line)}
+.vn-chip .fd-face{width:20px;height:20px;font-size:.6rem;margin:0}
+.vn-chip.got{color:var(--ok)}
+.vn-acts{gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.vn-ok{color:var(--ok);font-weight:700;font-size:.8rem;white-space:nowrap}
+.vn-plines{display:grid;gap:6px;margin-top:4px}
+.vn-pl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.86rem}
+@media (max-width:560px){.vn-acts .btn{flex:1 1 auto}}
+.vn-it-c small{font-weight:600;color:var(--muted)}

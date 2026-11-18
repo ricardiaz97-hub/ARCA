@@ -1,7 +1,7 @@
 // Manda avisos al teléfono.
-//  · POST (desde Arca, con sesión): asignaciones de servicios y tareas, movimientos de la votación de comida y aviso de prueba.
+//  · POST (desde Arca, con sesión): asignaciones de servicios y tareas, movimientos de la votación de comida, de las ventas y aviso de prueba.
 //    El navegador solo dice qué cambió; los textos se arman aquí con lo guardado en Supabase.
-//  · GET (Vercel Cron, una vez al día por la tarde): “Mañana sirves” y “Tu tarea vence mañana”.
+//  · GET (Vercel Cron, una vez al día por la tarde): “Mañana sirves”, “Tu tarea vence mañana” y la fecha límite de las ventas (Philly y JEV+).
 import { supabaseAdmin } from '../../lib/supabase-admin.js';
 import { currentUser } from '../../lib/arca-auth.js';
 import { spacesOfEmail } from '../../lib/arca-admins.js';
@@ -109,6 +109,81 @@ async function comida(sb, space, b, people, actor) {
   }).filter(Boolean);
 }
 
+/* ---------- Ventas (“Yo traeré esto”, Philly y JEV+) ---------- */
+const vQty = x => Math.max(1, Number(x && x.qty) || 1);
+function ventaState(s, all, people) {
+  const rows = all.filter(r => r.kind === 'pledge' && r.sale === s.id && people.get(r.pid));
+  const lines = rows.flatMap(r => (r.lines || []).map(l => ({ ...l, pid: r.pid, key: r.pid + '|' + l.id })));
+  const item = id => id ? (s.items || []).find(x => x.id === id) : null;
+  const left = it => Math.max(0, vQty(it) - lines.filter(l => l.item === it.id).reduce((t, l) => t + vQty(l), 0));
+  const miss = (s.items || []).filter(it => left(it) > 0);
+  const missTxt = miss.length ? 'Falta: ' + miss.slice(0, 4).map(it => it.name + (left(it) > 1 ? ' (' + left(it) + ')' : '')).join(', ') + (miss.length > 4 ? ` y ${miss.length - 4} más` : '') + '.' : '¡Ya está todo cubierto! 🎉';
+  const lineTxt = l => { const it = item(l.item), q = vQty(l);
+    return l.how === 'dinero' ? `${money(l.amount)} en dinero${it ? ' para ' + it.name : ''}` : `${q > 1 ? q + ' × ' : ''}${it ? it.name : 'algo'}`; };
+  return { rows, lines, item, left, miss, missTxt, lineTxt };
+}
+const dueTxt = s => s.due ? `${fDate(s.due)}${s.dueTime ? ' a las ' + ampm(s.dueTime) : ''}` : '';
+async function venta(sb, space, b, people, actor) {
+  const [s] = await records(sb, space, 'ventas', [String(b.id)]);
+  if (!s || s.kind !== 'sale') return [];
+  const { data, error } = await sb.from('arca_records').select('id,data').eq('space', space).eq('collection', 'ventas').like('id', s.id + '~%');
+  if (error) throw error;
+  const v = ventaState(s, (data || []).map(r => r.data || {}), people);
+  const who = b.pid && people.get(String(b.pid)) ? String(b.pid) : actor?.id;
+  const name = who ? first(people.get(who)?.name) : 'Alguien';
+  const title = s.title || 'la venta';
+  const base = { url: '/#ventas', route: 'ventas', ventaId: s.id, space };
+  let msg = null, only = null;
+  if (s.status === 'cerrada' && b.event !== 'got') return [];
+  switch (b.event) {
+    case 'open': msg = { title: `🛍️ Nueva venta: ${title}`, body: `${name} hizo la lista: ${(s.items || []).slice(0, 5).map(x => x.name).join(', ')}${(s.items || []).length > 5 ? '…' : ''}.${s.due ? ' Hay que llevarlo a más tardar el ' + dueTxt(s) + '.' : ''} Escoge qué traes.` }; break;
+    case 'pledge': { const l = v.lines.find(x => x.pid === who && x.id === String(b.line || '')); if (!l) return [];
+      const it = v.item(l.item);
+      msg = { title: l.how === 'dinero' ? `💵 ${name} dará ${money(l.amount)}${it ? ' para ' + it.name : ' para ' + title}` : `🙋 ${name} traerá ${v.lineTxt(l)}`, body: `${title} · ${v.missTxt}` }; break; }
+    case 'unpledge': { const it = v.item(String(b.item || ''));
+      msg = { title: `↩️ ${name} ya no traerá ${it ? it.name : 'lo que había dicho'}`, body: `${title} · ${v.missTxt}` }; break; }
+    case 'deadline': msg = { title: `📅 Nueva fecha límite: ${title}`, body: s.due ? `Lleva lo que prometiste a más tardar el ${dueTxt(s)}.${s.place ? ' 📍 ' + s.place : ''}` : 'Ya no hay fecha límite.', tag: 'venta-due-' + s.id }; break;
+    case 'items': { const ids = new Set((Array.isArray(b.items) ? b.items : []).map(String)); const add = (s.items || []).filter(x => ids.has(x.id)); if (!add.length) return [];
+      msg = { title: `🛍️ Se necesita más para ${title}`, body: `Nuevo en la lista: ${add.map(x => x.name).join(', ')}. ¿Tú puedes traer algo?` }; break; }
+    case 'got': { if (!who) return []; only = who; const l = v.lines.find(x => x.pid === who && x.id === String(b.line || ''));
+      msg = { title: '✅ Recibieron lo que llevaste', body: `${actor ? first(actor.name) : 'Quien organiza'} marcó como recibido${l ? ': ' + v.lineTxt(l) : ''}. ¡Gracias!` }; break; }
+    default: return [];
+  }
+  const targets = only ? [only] : [...people.keys()];
+  return targets.map(pid => { const p = people.get(pid);
+    if (!p || p.status === 'inactivo') return null;
+    return { personId: pid, email: p.email, msg: { ...base, ...msg } };
+  }).filter(Boolean);
+}
+// Un día antes de la fecha límite (y el mismo día si vence en la noche): a cada quien lo que prometió; a los demás, lo que falta.
+async function ventasDaily(sb, today) {
+  const tomorrow = addDays(today, 1), out = [];
+  for (const space of ['philly', 'jev']) {
+    let all;
+    try { all = await records(sb, space, 'ventas'); } catch (e) { console.warn('ventas', space, e.message); continue; }
+    const soon = all.filter(s => s.kind === 'sale' && s.status !== 'cerrada' && (s.due === tomorrow || (s.due === today && (s.dueTime || '') >= '19:00')));
+    if (!soon.length) continue;
+    const people = new Map((await records(sb, space, 'people')).map(p => [p.id, p]));
+    for (const s of soon) {
+      const v = ventaState(s, all, people), got = new Set(s.got || []);
+      const when = (s.due === today ? 'Hoy' : 'Mañana') + (s.dueTime ? ' a las ' + ampm(s.dueTime) : '');
+      const base = { url: '/#ventas', route: 'ventas', ventaId: s.id, space, tag: 'venta-rem-' + s.id };
+      const helpers = new Set(v.lines.map(l => l.pid));
+      for (const pid of helpers) {
+        const p = people.get(pid); if (!p || p.status === 'inactivo') continue;
+        const pend = v.lines.filter(l => l.pid === pid && !got.has(l.key));
+        if (!pend.length) continue;
+        out.push({ personId: pid, email: p.email, msg: { ...base, title: `⏰ ${when} es la fecha límite: ${s.title || 'Venta'}`, body: `Te toca llevar: ${pend.map(v.lineTxt).join(', ')}.${s.place ? ' 📍 ' + s.place : ''}` } });
+      }
+      if (v.miss.length) for (const [pid, p] of people) {
+        if (helpers.has(pid) || p.status === 'inactivo') continue;
+        out.push({ personId: pid, email: p.email, msg: { ...base, title: `⏰ ${when} vence: ${s.title || 'Venta'}`, body: `${v.missTxt} ¿Tú puedes traer algo?` } });
+      }
+    }
+  }
+  return out;
+}
+
 /* ---------- Recordatorios diarios (cron) ---------- */
 async function daily(sb, res) {
   const space = 'philly';
@@ -143,7 +218,9 @@ async function daily(sb, res) {
     for (const pid of ass) if (P.get(pid)) targets.push({ personId: pid, email: P.get(pid).email, msg: { title: '📌 Tu tarea vence mañana', body: t.title || 'Tarea', url: '/#tareas', route: 'tareas', tag: 'due-' + t.id } });
   }
   const sent = targets.length ? await deliver(targets, 'recordatorios') : 0;
-  return res.json({ ok: true, date: tomorrow, targets: targets.length, sent });
+  let ventas = [], sentV = 0;
+  try { ventas = await ventasDaily(sb, todayIn()); sentV = ventas.length ? await deliver(ventas, 'ventas') : 0; } catch (e) { console.error('ventas', e); }
+  return res.json({ ok: true, date: tomorrow, targets: targets.length, sent, ventas: ventas.length, sentVentas: sentV });
 }
 
 export default async function handler(req, res) {
@@ -181,9 +258,10 @@ export default async function handler(req, res) {
     let targets = [], cat = '';
     if (b.kind === 'assigned') { cat = 'asignaciones'; targets = await assigned(sb, space, b, people, actor); }
     else if (b.kind === 'comida') { cat = 'comida'; targets = await comida(sb, space, b, people, actor); }
+    else if (b.kind === 'venta') { cat = 'ventas'; targets = await venta(sb, space, b, people, actor); }
     else return res.status(400).json({ error: 'bad_kind' });
-    // Nunca te avisa de lo que tú mismo hiciste (salvo un pago que otro marcó por ti).
-    if (b.event !== 'paid') targets = targets.filter(t => !(actor && t.personId === actor.id) && !(t.email && lower(t.email) === email));
+    // Nunca te avisa de lo que tú mismo hiciste (salvo un pago o una entrega que otro marcó por ti).
+    if (b.event !== 'paid' && b.event !== 'got') targets = targets.filter(t => !(actor && t.personId === actor.id) && !(t.email && lower(t.email) === email));
     const sent = targets.length ? await deliver(targets, cat) : 0;
     res.json({ ok: true, targets: targets.length, sent });
   } catch (e) {
