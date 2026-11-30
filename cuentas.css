@@ -88,7 +88,8 @@
 
 /* Fondo de la cena de servidores (Tú y Cuentas) */
 .cu-fund{display:grid;gap:8px}
-.cu-fund-n{font-family:var(--f-display,inherit);font-size:clamp(2.2rem,9vw,3rem);line-height:1;font-variant-numeric:tabular-nums;color:var(--acc-hi)}
+.cu-fund-h{margin:0;font-family:var(--f-display,inherit);font-size:1.12rem;line-height:1.25}
+.cu-fund-n{display:inline-block;font-size:clamp(2rem,8vw,2.6rem);line-height:1;vertical-align:-4px;font-variant-numeric:tabular-nums;color:var(--acc-hi);text-shadow:0 0 16px var(--acc-glow)}
 .cu-fund.done .cu-fund-n{color:var(--ok)}
 .cu-fund-bar{height:8px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px var(--line)}
 .cu-fund-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc-hi));box-shadow:0 0 12px var(--acc-glow);transition:width .4s cubic-bezier(.23,1,.32,1)}
