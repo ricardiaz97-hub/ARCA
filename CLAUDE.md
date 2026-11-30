@@ -14,7 +14,7 @@
 - Funciones de Vercel en `api/` (`api/auth/` contraseñas, `api/drive/` archivos, `api/push/` avisos) y utilidades en `lib/` (`lib/push.js`). Ya son 12 funciones: es el máximo del plan gratis de Vercel, así que algo nuevo debe ir dentro de un archivo existente.
 - Los planes de culto viven dentro de `jevacts` (`items` y `assignments`). Cada colección de datos vive en `S[coleccion]`; `save(col, obj)` y `remove(col, id)` escriben a Supabase con el espacio activo. Hay conexión en vivo (realtime) filtrada por espacio.
 - Colecciones: `people, teams, songs, services, events, projects, tasks, recurring, settings, requests, devos, devoviews, devocomments, setlists, pwresets, eventos, jevacts, jevideas, jevbdays, jevprops, comidas, cuentas, asistencia`.
-- Archivos SQL: `spaces.sql` (espacios y permisos), `spaces-rollback.sql` (deshacer), `drive-setup.sql`, `cerrar-acceso.sql` (apaga el acceso heredado a Philly), `lock-down.sql` (solo para antes de los espacios), `cuentas.sql` (candado: solo admins y elegidos editan `cuentas`), `sync-personas.sql` (teléfono, correo y cumpleaños se copian solos entre Philly y JEV+).
+- Archivos SQL: `spaces.sql` (espacios y permisos), `spaces-rollback.sql` (deshacer), `drive-setup.sql`, `cerrar-acceso.sql` (apaga el acceso heredado a Philly), `lock-down.sql` (solo para antes de los espacios), `cuentas.sql` (candado: solo admins y elegidos editan `cuentas`), `sync-personas.sql` (teléfono, correo y cumpleaños se copian solos entre Philly y JEV+; ya se corrió en Supabase el 30 nov 2026).
 
 **4. Decisiones ya tomadas.**
 - Diseño Vidrio estelar: Philly naranja y negro; **JEV+ verde neón (#39FF88) y azul (#2F7BFF)**. El tema se cambia con `<html data-space="jev">` y las variables `--acc…`; no se copian estilos.
@@ -45,8 +45,7 @@
 1. Publicar esta versión y **después** correr `cerrar-acceso.sql` en Supabase (si alguna cuenta quedaría sin acceso, el script se detiene y lista sus correos). Desde entonces una cuenta nueva sin membresía ve “Tu cuenta aún no tiene acceso”.
 2. Probar con jóvenes reales: formulario `unirse.html`, aprobación, cuenta propia y que solo vean JEV+.
 3. Probar en el celular las pantallas nuevas (plan del culto, cumpleaños, pines) y ajustar lo que los líderes pidan.
-4. Correr `sync-personas.sql` en Supabase (sin él, los contactos no se copian solos entre espacios).
-5. No hay mensajes automáticos por WhatsApp (solo avisos al teléfono).
+4. No hay mensajes automáticos por WhatsApp (solo avisos al teléfono).
 
 **7. Problemas conocidos y cómo se resolvieron.**
 - **No volver a correr `lock-down.sql` después de `spaces.sql`:** crea una política que da acceso a todos los espacios. Ya se protegió para que no haga nada si existe `arca_members`.
