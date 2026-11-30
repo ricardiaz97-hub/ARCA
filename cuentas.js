@@ -42,6 +42,22 @@ function cuPeriod(){const k=cuMonthKey(),y=Number(k.slice(0,4)),m=Number(k.slice
   return {from:k+'-01',to:nx+'-01',label:label.replace(/^./,c=>c.toUpperCase()),short:label}}
 const cuIn=(p,x)=>x.date>=p.from&&x.date<p.to;
 function cuSum(list){let i=0,o=0;for(const x of list){if(x.type==='in')i+=cuAmt(x);else if(x.type==='out')o+=cuAmt(x)}return {in:Math.round(i*100)/100,out:Math.round(o*100)/100,net:Math.round((i-o)*100)/100}}
+/* Número de referencia de cada movimiento: PY1, PY2… en Philly y JV1, JV2… en JEV+. No se repite ni se reusa
+   (aunque se borre un movimiento). Se calcula con lo más nuevo de la base para que dos personas no saquen el mismo. */
+const cuPrefix=()=>SPACE==='jev'?'JV':'PY';
+const cuRefN=x=>{const m=/(\d+)$/.exec(String(x&&x.ref||''));return m?Number(m[1]):0};
+const cuRefOf=x=>x&&x.ref?x.ref:'';
+async function cuMaxRef(){let n=Math.max(0,Number(cuCfg().lastRef)||0,...cuAll().map(cuRefN));
+  try{const {data,error}=await SB.from('arca_records').select('id,data').eq('space',SPACE).eq('collection',CU_COL);
+    if(!error)for(const r of data||[])n=Math.max(n,cuRefN(r.data),r.id==='cfg'?Number(r.data&&r.data.lastRef)||0:0)}catch(_){}
+  return n}
+const cuBumpRef=async n=>{const c=cuCfg();if(n>(Number(c.lastRef)||0))await save(CU_COL,{...c,id:'cfg',kind:'cfg',lastRef:n})};
+/* Les pone número a los movimientos que se guardaron antes de que existieran las referencias (por orden de registro). */
+let CU_FILLING=false;
+async function cuBackfill(){if(CU_FILLING||!cuCanEdit()||mode!=='live')return;const miss=cuAll().filter(x=>x.kind==='mov'&&!x.ref);if(!miss.length)return;
+  CU_FILLING=true;try{let n=await cuMaxRef();
+    for(const x of [...miss].sort((a,b)=>String(a.at||a.date).localeCompare(String(b.at||b.date)))){n++;if(!await save(CU_COL,{...x,ref:cuPrefix()+n})){n--;break}}
+    await cuBumpRef(n)}finally{CU_FILLING=false;render()}}
 const cuSorted=list=>[...list].sort((a,b)=>(b.date+(b.at||'')).localeCompare(a.date+(a.at||'')));
 const cuWho=pid=>pid&&byId('people',pid)?pName(pid):'';
 function cuShift(n){const k=cuMonthKey();let y=Number(k.slice(0,4)),m=Number(k.slice(5,7));
@@ -60,6 +76,7 @@ function cuBanner(){if(!ME)return '';const movs=cuMovs();const can=cuCanEdit();i
 /* ---------- Página ---------- */
 function vCuentas(){
   const can=cuCanEdit(),adm=cuAdmin(),p=cuPeriod(),movs=cuMovs();
+  if(can&&cuAll().some(x=>x.kind==='mov'&&!x.ref))setTimeout(cuBackfill,0);
   const inP=movs.filter(x=>cuIn(p,x)),sum=cuSum(inP),start=cuBalance(p.from),end=cuBalance(p.to),now=cuBalance();
   const eds=cuEditors();
   const whoEdits=[...new Set([...(SPACE==='philly'?APPROVERS.filter(id=>byId('people',id)):[]),...eds])].map(pName);
@@ -81,14 +98,14 @@ function vCuentas(){
   const chart=movs.length?`<section class="panel"><div class="panel-h"><h2>Últimos 6 meses</h2><span class="small muted"><i class="cu-dot in"></i>Entró <i class="cu-dot out"></i>Salió</span></div><div class="panel-b"><div class="cu-chart" role="img" aria-label="${esc(msum.map(x=>`${x.k}: entró ${cuMoney(x.in)}, salió ${cuMoney(x.out)}`).join('; '))}">${msum.map(x=>`<button class="cu-col ${ui.cuPer!=='año'&&x.k===cuMonthKey()?'on':''}" data-cux="month" data-k="${x.k}" title="Entró ${esc(cuMoney(x.in))} · Salió ${esc(cuMoney(x.out))}"><span class="cu-bars"><i class="in" style="height:${Math.round(x.in/mx*100)}%"></i><i class="out" style="height:${Math.round(x.out/mx*100)}%"></i></span><small>${esc(new Date(Number(x.k.slice(0,4)),Number(x.k.slice(5))-1,1).toLocaleDateString('es',{month:'short'}).replace('.',''))}</small></button>`).join('')}</div></div></section>`:'';
   /* Movimientos */
   const f=ui.cuType||'',q=norm(ui.cuQ||'');
-  const shown=cuSorted(inP.filter(x=>(!f||x.type===f)&&(!ui.cuCat||x.cat===ui.cuCat)&&(!q||norm([x.concept,x.cat,x.note,cuWho(x.pid)].join(' ')).includes(q))));
+  const shown=cuSorted(inP.filter(x=>(!f||x.type===f)&&(!ui.cuCat||x.cat===ui.cuCat)&&(!q||norm([x.ref,x.concept,x.cat,x.note,cuWho(x.pid)].join(' ')).includes(q))));
   const chips=`<div class="cu-filters"><div class="jv-chips cu-chips" role="group" aria-label="Filtrar">${[['','Todo'],['in','Entradas'],['out','Salidas'],['tr','Traspasos']].map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-cux="type" data-k="${k}">${l}</button>`).join('')}${ui.cuCat?`<button class="chip on" data-cux="cat" data-k="${esc(ui.cuCat)}">${esc(ui.cuCat)} ✕</button>`:''}</div>
-    <input id="cuQ" class="cu-q" type="search" placeholder="Buscar concepto, persona…" value="${esc(ui.cuQ||'')}" aria-label="Buscar movimientos"></div>`;
+    <input id="cuQ" class="cu-q" type="search" placeholder="Buscar referencia, concepto, persona…" value="${esc(ui.cuQ||'')}" aria-label="Buscar movimientos"></div>`;
   let lastDate='';
   const rows=shown.slice(0,300).map(x=>{const dh=x.date!==lastDate?`<li class="cu-day">${esc(fDate(x.date,{weekday:'long',day:'numeric',month:'long'}))}</li>`:'';lastDate=x.date;
     const who=cuWho(x.pid),place=x.type==='tr'?`${CU_PLACE[x.place]||'Caja'} → ${CU_PLACE[x.place==='banco'?'caja':'banco']}`:CU_PLACE[x.place]||'Efectivo (caja)';
     return dh+`<li class="cu-mv ${x.type}${can?' click':''}" ${can?`data-cux="edit" data-id="${esc(x.id)}"`:''}><span class="cu-mv-ic" aria-hidden="true">${x.type==='in'?'↓':x.type==='out'?'↑':'⇄'}</span>
-      <span class="grow"><b>${esc(x.concept||x.cat||CU_TYPES[x.type])}</b><span class="small muted">${[x.type==='tr'?'Traspaso':x.cat,place,who].filter(Boolean).map(esc).join(' · ')}</span>${x.note?`<span class="small cu-note">${esc(x.note)}</span>`:''}</span>
+      <span class="grow"><b>${x.ref?`<button class="cu-ref" data-cux="voucher" data-id="${esc(x.id)}" title="Ver comprobante con código de barras">${esc(x.ref)}</button> `:''}${esc(x.concept||x.cat||CU_TYPES[x.type])}</b><span class="small muted">${[x.type==='tr'?'Traspaso':x.cat,place,who].filter(Boolean).map(esc).join(' · ')}</span>${x.note?`<span class="small cu-note">${esc(x.note)}</span>`:''}</span>
       ${x.receipt&&x.receipt.id?`<a class="cu-rc" href="${esc(assetUrl(x.receipt.id))}" target="_blank" rel="noopener" data-cux="rc" aria-label="Ver comprobante" title="Ver comprobante">📎</a>`:''}
       <b class="cu-amt">${x.type==='tr'?esc(cuMoney(cuAmt(x))):esc(cuMoney(x.type==='in'?cuAmt(x):-cuAmt(x),true))}</b></li>`}).join('');
   const list=`<section class="panel"><div class="panel-h"><h2>Movimientos</h2><span class="small muted">${shown.length} en ${esc(p.short)}</span></div><div class="panel-b">${chips}
@@ -115,9 +132,9 @@ function cuEdit(x,type){
     if(del)del.onclick=()=>{receipt=null;prev.innerHTML=rcHtml();del.hidden=true}},0);
   const people=[['','Nadie en especial'],...sortBy(S.people.filter(p=>p.status!=='inactivo'||p.id===cur.pid),p=>p.name).map(p=>[p.id,p.name])];
   const concepts=[...new Set(cuMovs().filter(m=>m.type===t).map(m=>m.concept).filter(Boolean))].slice(0,40);
-  const title=x?'Editar '+CU_TYPES[t].toLowerCase():t==='in'?'Nueva entrada':t==='out'?'Nueva salida':'Traspaso entre caja y banco';
+  const title=x?'Editar '+CU_TYPES[t].toLowerCase()+(x.ref?' · '+x.ref:''):t==='in'?'Nueva entrada':t==='out'?'Nueva salida':'Traspaso entre caja y banco';
   openForm({title,saveLabel:'Guardar',delLabel:'Borrar',
-    intro:t==='tr'?'<div class="info"><span>Usa esto cuando depositas efectivo en el banco o sacas del banco para la caja. El saldo total no cambia.</span></div>':'',
+    intro:(x&&x.ref?`<p class="row" style="margin:0 0 10px"><span class="cu-ref big">${esc(x.ref)}</span><button type="button" class="btn sm" data-cuvoucher="${esc(x.id)}">Imprimir comprobante</button></p>`:'')+(t==='tr'?'<div class="info"><span>Usa esto cuando depositas efectivo en el banco o sacas del banco para la caja. El saldo total no cambia.</span></div>':''),
     fields:[{type:'pair',fields:[{id:'amount',label:'Monto ($)',type:'number',value:cur.amount,min:0,required:true,ph:'0.00'},{id:'date',label:'Fecha',type:'date',value:cur.date,required:true}]},
       t==='tr'?{id:'place',label:'¿De dónde a dónde?',type:'select',value:cur.place||'caja',options:[['caja','De la caja al banco (depósito)'],['banco','Del banco a la caja (retiro)']]}
         :{type:'pair',fields:[{id:'cat',label:'Categoría',type:'select',value:cur.cat,options:cats.map(c=>[c,c])},{id:'place',label:t==='in'?'¿Dónde quedó?':'¿De dónde salió?',type:'select',value:cur.place||'caja',options:CU_PLACES}]},
@@ -127,10 +144,10 @@ function cuEdit(x,type){
     onDelete:x?async()=>{const ok=await remove(CU_COL,x.id);if(ok)toast('Movimiento borrado.')}:null,
     onSave:async v=>{const amount=Math.round((Number(v.amount)||0)*100)/100;if(!(amount>0)){toast('Escribe un monto mayor que cero.');return}
       const n={...cur,kind:'mov',type:t,amount,date:v.date,place:v.place||'caja',cat:t==='tr'?'':v.cat,concept:v.concept,pid:t==='tr'?'':v.pid,note:v.note,receipt:receipt||null};
-      if(x){n.editedBy=ME;n.editedAt=new Date().toISOString()}else{n.by=ME;n.at=new Date().toISOString()}
-      const ok=await save(CU_COL,n);if(!ok)return;
+      if(x){n.editedBy=ME;n.editedAt=new Date().toISOString()}else{n.by=ME;n.at=new Date().toISOString();n.ref=cuPrefix()+(await cuMaxRef()+1)}
+      const ok=await save(CU_COL,n);if(!ok)return;if(!x)await cuBumpRef(cuRefN(n));
       if(!x&&v.date.slice(0,7)!==cuMonthKey()&&ui.cuPer!=='año')ui.cuMonth=v.date.slice(0,7);
-      toast(x?'Cambios guardados.':t==='in'?'Entrada registrada.':t==='out'?'Salida registrada.':'Traspaso registrado.')}});
+      toast(x?'Cambios guardados.':(t==='in'?'Entrada registrada':t==='out'?'Salida registrada':'Traspaso registrado')+' · '+n.ref+'.')}});
 }
 /* Fotos de comprobantes: máximo 1600 px y JPG, para que suban rápido */
 function cuShrink(file){return new Promise(res=>{const url=URL.createObjectURL(file),img=new Image();
@@ -160,22 +177,22 @@ function cuWaText(){const {p,list}=cuPeriodMovs(),s=cuSum(list),a=cuBalance(p.fr
   return `💰 Cuentas de ${cuSpaceName()} · ${p.label}\n\nEmpezó con: ${cuMoney(a.total)}\nEntró: ${cuMoney(s.in)}\nSalió: ${cuMoney(s.out)}\nTerminó con: ${cuMoney(b.total)}\n(Caja ${cuMoney(b.caja)} · Banco ${cuMoney(b.banco)})${s.in?`\n\nEntradas:\n${cat('in')}`:''}${s.out?`\n\nSalidas:\n${cat('out')}`:''}\n\nEl detalle está en Arca → Cuentas.`}
 function cuCsv(){const {p,list}=cuPeriodMovs();const q=v=>{const s=String(v??'');return /[",;\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   let run=cuBalance(p.from).total;
-  const rows=[['Fecha','Tipo','Categoría','Concepto','Dónde','Persona','Entrada','Salida','Saldo','Nota','Registró']];
+  const rows=[['Referencia','Fecha','Tipo','Categoría','Concepto','Dónde','Persona','Entrada','Salida','Saldo','Nota','Registró']];
   for(const x of list){const d=cuDelta(x);run=Math.round((run+d.caja+d.banco)*100)/100;
-    rows.push([x.date,CU_TYPES[x.type],x.cat||'',x.concept||'',x.type==='tr'?`${CU_PLACE[x.place]||'Caja'} → ${CU_PLACE[x.place==='banco'?'caja':'banco']}`:CU_PLACE[x.place]||'',cuWho(x.pid),x.type==='in'?cuAmt(x).toFixed(2):'',x.type==='out'?cuAmt(x).toFixed(2):'',run.toFixed(2),x.note||'',cuWho(x.by)])}
+    rows.push([cuRefOf(x),x.date,CU_TYPES[x.type],x.cat||'',x.concept||'',x.type==='tr'?`${CU_PLACE[x.place]||'Caja'} → ${CU_PLACE[x.place==='banco'?'caja':'banco']}`:CU_PLACE[x.place]||'',cuWho(x.pid),x.type==='in'?cuAmt(x).toFixed(2):'',x.type==='out'?cuAmt(x).toFixed(2):'',run.toFixed(2),x.note||'',cuWho(x.by)])}
   const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`cuentas-${SPACE}-${p.from.slice(0,ui.cuPer==='año'?4:7)}.csv`;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Descargado. Ábrelo con Excel o Google Sheets.')}
 function cuPrint(){const {p,list}=cuPeriodMovs(),s=cuSum(list),a=cuBalance(p.from),b=cuBalance(p.to);const w=window.open('','_blank');if(!w)return toast('Permite las ventanas emergentes para imprimir.');
   let run=a.total;const tr=list.map(x=>{const d=cuDelta(x);run=Math.round((run+d.caja+d.banco)*100)/100;
-    return `<tr><td>${esc(fDate(x.date,{day:'numeric',month:'short'}))}</td><td>${esc(x.concept||x.cat||'')}<br><small>${esc([x.type==='tr'?'Traspaso':x.cat,cuWho(x.pid)].filter(Boolean).join(' · '))}</small></td><td class="n">${x.type==='in'?esc(cuMoney(cuAmt(x))):''}</td><td class="n">${x.type==='out'?esc(cuMoney(cuAmt(x))):''}</td><td class="n">${esc(cuMoney(run))}</td></tr>`}).join('');
+    return `<tr><td class="r">${esc(cuRefOf(x))}</td><td>${esc(fDate(x.date,{day:'numeric',month:'short'}))}</td><td>${esc(x.concept||x.cat||'')}<br><small>${esc([x.type==='tr'?'Traspaso':x.cat,cuWho(x.pid)].filter(Boolean).join(' · '))}</small></td><td class="n">${x.type==='in'?esc(cuMoney(cuAmt(x))):''}</td><td class="n">${x.type==='out'?esc(cuMoney(cuAmt(x))):''}</td><td class="n">${esc(cuMoney(run))}</td></tr>`}).join('');
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cuentas de ${esc(cuSpaceName())} · ${esc(p.label)}</title><style>body{font:13px -apple-system,Segoe UI,sans-serif;color:#111;margin:28px}h1{font-size:20px;margin:0}p{margin:4px 0 16px;color:#555}
     .s{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}.s div{border:1px solid #ccc;padding:8px}.s span{display:block;font-size:11px;color:#666}.s b{font-size:16px}
-    table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#666}.n{text-align:right;white-space:nowrap}small{color:#666}
+    table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#666}.n{text-align:right;white-space:nowrap}.r{font-family:ui-monospace,Menlo,monospace;font-weight:700;white-space:nowrap}small{color:#666}
     .f{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.f div{border-top:1px solid #111;padding-top:6px;text-align:center;font-size:12px}</style></head><body>
     <h1>Cuentas de ${esc(cuSpaceName())} · ${esc(p.label)}</h1><p>Taber Olocuilta · impreso el ${esc(fDate(TODAY,{day:'numeric',month:'long',year:'numeric'}))}</p>
     <div class="s"><div><span>Empezó con</span><b>${esc(cuMoney(a.total))}</b></div><div><span>Entró</span><b>${esc(cuMoney(s.in))}</b></div><div><span>Salió</span><b>${esc(cuMoney(s.out))}</b></div><div><span>Terminó con</span><b>${esc(cuMoney(b.total))}</b><span>Caja ${esc(cuMoney(b.caja))} · Banco ${esc(cuMoney(b.banco))}</span></div></div>
-    <table><thead><tr><th>Fecha</th><th>Concepto</th><th class="n">Entrada</th><th class="n">Salida</th><th class="n">Saldo</th></tr></thead><tbody>${tr||'<tr><td colspan="5">Sin movimientos.</td></tr>'}</tbody></table>
+    <table><thead><tr><th>Ref.</th><th>Fecha</th><th>Concepto</th><th class="n">Entrada</th><th class="n">Salida</th><th class="n">Saldo</th></tr></thead><tbody>${tr||'<tr><td colspan="6">Sin movimientos.</td></tr>'}</tbody></table>
     <div class="f"><div>Encargado de cuentas</div><div>Revisado por</div></div><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()}
 
 /* ---------- Acciones ---------- */
@@ -183,6 +200,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest&&e.target.closest('[data-cux]');if(!t||t.closest('#drawerRoot'))return;const d=t.dataset;
   switch(d.cux){
     case 'rc':e.stopPropagation();return;
+    case 'voucher':e.stopPropagation();return cuVoucher(byId(CU_COL,d.id));
     case 'new':return cuEdit(null,d.t);
     case 'edit':{const x=byId(CU_COL,d.id);if(x&&cuCanEdit())cuEdit(x);return}
     case 'cfg':return cuEditCfg();
@@ -246,7 +264,28 @@ function cuFundCollect(){if(!cuCanEdit())return toast('Solo quienes llevan las c
       {id:'place',label:'¿Dónde quedó?',type:'select',value:'caja',options:CU_PLACES},
       {id:'ids',label:'¿Quiénes dieron?',type:'multi',value:[],options:L.map(p=>{const s=cuFundState(p.id);return [p.id,`${p.name} · falta ${cuMoney(s.left)}${s.behind>0?' (atrasado '+cuMoney(s.behind)+')':''}`]}),none:'Todos completaron su fondo. 🎉'}],
     onSave:async v=>{const amt=Math.round((Number(v.amount)||0)*100)/100;if(!(amt>0))return toast('Escribe un monto mayor que cero.');if(!v.ids.length)return toast('Marca al menos a una persona.');
-      let n=0;for(const pid of v.ids){const a=Math.min(amt,cuFundLeft(pid))||amt;
-        const ok=await save(CU_COL,{kind:'mov',type:'in',amount:a,date:v.date,place:v.place,cat:CU_FUND.cat,concept:'Fondo cena 2027 · '+pName(pid),pid,fund:CU_FUND.id,note:'',by:ME,at:new Date().toISOString()});if(ok)n++}
+      let n=0,ref=await cuMaxRef();for(const pid of v.ids){const a=Math.min(amt,cuFundLeft(pid))||amt;ref++;
+        const ok=await save(CU_COL,{ref:cuPrefix()+ref,kind:'mov',type:'in',amount:a,date:v.date,place:v.place,cat:CU_FUND.cat,concept:'Fondo cena 2027 · '+pName(pid),pid,fund:CU_FUND.id,note:'',by:ME,at:new Date().toISOString()});if(ok)n++}
+      await cuBumpRef(ref);
       toast(n===v.ids.length?`Listo: ${n} aporte${n===1?'':'s'} registrado${n===1?'':'s'}.`:`Se registraron ${n} de ${v.ids.length}. Revisa tu conexión.`)}})}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cux="fund"]');if(!t||t.closest('#drawerRoot'))return;e.stopImmediatePropagation();cuFundCollect()},true);
+
+/* ---------- Comprobante con código de barras (Code 128) ---------- */
+const CU_C128='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232'.split(' ');
+/* Código de barras Code 128-B como SVG (lo leen los lectores y las apps de cámara) */
+function cuBarcode(text,h=60){const vals=[...String(text)].map(ch=>Math.min(95,Math.max(0,ch.charCodeAt(0)-32)));
+  const sum=vals.reduce((t,v,i)=>t+v*(i+1),104)%103;const pats=[CU_C128[104],...vals.map(v=>CU_C128[v]),CU_C128[sum],'2331112'];
+  let x=10,bars='';for(const p of pats)[...p].forEach((w,i)=>{w=Number(w);if(i%2===0)bars+=`<rect x="${x}" y="0" width="${w}" height="${h}"/>`;x+=w});
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x+10} ${h}" width="${(x+10)*3}" height="${h*1.3}" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Código de barras ${esc(text)}"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">${bars}</g></svg>`}
+function cuVoucher(x){if(!x)return;const w=window.open('','_blank');if(!w)return toast('Permite las ventanas emergentes para imprimir.');
+  const who=cuWho(x.pid),place=x.type==='tr'?`${CU_PLACE[x.place]||'Caja'} → ${CU_PLACE[x.place==='banco'?'caja':'banco']}`:CU_PLACE[x.place]||'Efectivo (caja)';
+  const row=(k,v)=>v?`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`:'';
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(x.ref||'Comprobante')} · Cuentas de ${esc(cuSpaceName())}</title><style>body{font:14px -apple-system,Segoe UI,sans-serif;color:#111;margin:28px;max-width:560px}
+    h1{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#666;margin:0}.ref{font:800 34px ui-monospace,Menlo,monospace;margin:4px 0 2px}.amt{font-size:26px;font-weight:800;margin:0 0 14px}
+    .bc{margin:6px 0 18px}.bc svg{display:block;max-width:100%}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid #ddd;vertical-align:top}th{width:38%;font-size:12px;color:#666;font-weight:600}
+    .f{margin-top:46px;display:grid;grid-template-columns:1fr 1fr;gap:36px}.f div{border-top:1px solid #111;padding-top:6px;text-align:center;font-size:12px}</style></head><body>
+    <h1>Comprobante · Cuentas de ${esc(cuSpaceName())} · Taber Olocuilta</h1><div class="ref">${esc(x.ref||'Sin número')}</div>
+    <div class="amt">${esc(CU_TYPES[x.type])}: ${esc(cuMoney(cuAmt(x)))}</div>${x.ref?`<div class="bc">${cuBarcode(x.ref)}</div>`:''}
+    <table>${row('Fecha',fDate(x.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}${row('Concepto',x.concept)}${row('Categoría',x.cat)}${row('Dónde',place)}${row(x.type==='in'?'Lo dio o entregó':'Lo compró o pagó',who)}${row('Nota',x.note)}${row('Registró',cuWho(x.by))}${x.receipt&&x.receipt.id?row('Factura o foto','Guardada en Arca'):''}</table>
+    <div class="f"><div>${x.type==='in'?'Entregó':'Recibió'}</div><div>Encargado de cuentas</div></div><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cuvoucher]');if(!t)return;e.preventDefault();cuVoucher(byId(CU_COL,t.dataset.cuvoucher))});
