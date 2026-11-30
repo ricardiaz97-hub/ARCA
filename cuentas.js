@@ -220,10 +220,11 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='cuQ'){ui.cuQ=e.target.value;render()}});
 
 /* ===== Fondo para la cena de servidores 2027 (Philly) =====
-   Cada servidor da $1 al mes desde diciembre 2026 hasta completar $12.
+   La cena es cada diciembre. En diciembre 2026 no se recoge nada: cada servidor da $1 al mes de enero a diciembre 2027
+   ($12). El contador se ve en Tú y en Inicio desde ya y baja con cada aporte hasta $0.
    Cada aporte es una entrada normal de Cuentas con fund:'cena2027' y pid de la persona, así el contador
    de Tú y la contabilidad siempre cuadran. */
-const CU_FUND={id:'cena2027',name:'Cena de servidores 2027',total:12,monthly:1,start:'2026-12-01',space:'philly',cat:'Fondo cena de servidores'};
+const CU_FUND={id:'cena2027',name:'Cena de servidores 2027',total:12,monthly:1,start:'2027-01-01',showUntil:'2027-12-31',space:'philly',cat:'Fondo cena de servidores'};
 const cuFundOn=()=>SPACE===CU_FUND.space;
 const cuFundMovs=pid=>cuMovs().filter(x=>x.fund===CU_FUND.id&&x.type==='in'&&(!pid||x.pid===pid));
 const cuFundPaid=pid=>Math.round(cuFundMovs(pid).reduce((t,x)=>t+cuAmt(x),0)*100)/100;
@@ -237,14 +238,16 @@ function cuFundMonths(){const out=[];let y=Number(CU_FUND.start.slice(0,4)),m=Nu
 function cuFundState(pid){const paid=cuFundPaid(pid),left=cuFundLeft(pid),due=cuFundDue(),behind=Math.max(0,Math.round((due-paid)*100)/100);return {paid,left,due,behind}}
 
 /* Contador en Tú (desde el 1 de diciembre) */
-function fundPanel(){if(!cuFundOn()||!ME||TODAY<CU_FUND.start||!byId('people',ME))return '';
+function fundPanel(){if(!cuFundOn()||!ME||TODAY>CU_FUND.showUntil||!byId('people',ME))return '';
   const s=cuFundState(ME),done=s.left<=0,pct=Math.round(Math.min(1,s.paid/CU_FUND.total)*100),months=cuFundMonths(),nPaid=Math.floor(s.paid/CU_FUND.monthly);
   return `<section class="tcard cu-fund ${done?'done':''}" aria-label="Fondo para la cena de servidores 2027">
-    <span class="cu-tag">Fondo pendiente para cena de servidores del 2027</span>
-    <b class="cu-fund-n">${esc(cuMoney(s.left))}</b>
+    <span class="cu-tag">Fondo para la cena de servidores 2027</span>
+    <p class="cu-fund-h">${done?'Ya tienes completa tu cena de servidores 2027 🎉':`Tienes <b class="cu-fund-n">${esc(cuMoney(s.left))}</b> pendientes para tu cena de servidores 2027`}</p>
     <div class="cu-fund-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${CU_FUND.total}" aria-valuenow="${s.paid}" aria-label="Llevas ${esc(cuMoney(s.paid))} de ${esc(cuMoney(CU_FUND.total))}"><i style="width:${pct}%"></i></div>
     <ol class="cu-fund-m" aria-hidden="true">${months.map((m,i)=>`<li class="${i<nPaid?'on':''}">${esc(m)}</li>`).join('')}</ol>
-    <p class="small" style="margin:0">${done?'🎉 ¡Completaste tu fondo! Nos vemos en la cena.':`Llevas ${esc(cuMoney(s.paid))} de ${esc(cuMoney(CU_FUND.total))}. ${s.behind>0?`<b class="cu-neg">Te atrasaste ${esc(cuMoney(s.behind))}.</b>`:'<b class="cu-pos">Vas al día ✓</b>'} Es $1 cada mes; entrégalo a quien lleva las cuentas.`}</p>
+    <p class="small" style="margin:0">${done?'🎉 ¡Completaste tu fondo! Nos vemos en la cena.':[s.paid?`Llevas ${esc(cuMoney(s.paid))} de ${esc(cuMoney(CU_FUND.total))}.`:'',
+      TODAY<CU_FUND.start?'Empieza en enero: $1 cada mes hasta diciembre (la cena es en diciembre).':s.behind>0?`<b class="cu-neg">Te atrasaste ${esc(cuMoney(s.behind))}.</b>`:'<b class="cu-pos">Vas al día ✓</b>',
+      'Entrégalo a quien lleva las cuentas.'].filter(Boolean).join(' ')}</p>
     ${cuCanEdit()?'<p style="margin:8px 0 0"><button class="btn sm" data-cux="fund">Registrar aportes</button> <button class="btn ghost sm" data-go="cuentas">Ver quién falta</button></p>':''}
   </section>`}
 
@@ -252,7 +255,7 @@ function fundPanel(){if(!cuFundOn()||!ME||TODAY<CU_FUND.start||!byId('people',ME
 function cuFundCard(){if(!cuFundOn())return '';const L=cuFundPeople().map(p=>({p,...cuFundState(p.id)}));const tot=cuFundPaid(),goal=L.length*CU_FUND.total;
   const due=cuFundDue(),behind=L.filter(x=>x.behind>0).length;
   return `<section class="panel"><div class="panel-h"><h2>Fondo cena de servidores 2027</h2>${cuCanEdit()?'<button class="btn primary sm" data-cux="fund">Registrar aportes</button>':''}</div><div class="panel-b">
-    <p class="small muted" style="margin:0 0 10px">$1 al mes desde diciembre 2026 hasta juntar $12 cada quien. Juntado: <b>${esc(cuMoney(tot))}</b> de ${esc(cuMoney(goal))}${TODAY>=CU_FUND.start?` · a hoy cada quien debería llevar ${esc(cuMoney(due))}${behind?` · ${behind} atrasado${behind===1?'':'s'}`:''}`:' · empieza el 1 de diciembre'}.</p>
+    <p class="small muted" style="margin:0 0 10px">$1 al mes de enero a diciembre 2027 hasta juntar $12 cada quien (la cena es en diciembre). Juntado: <b>${esc(cuMoney(tot))}</b> de ${esc(cuMoney(goal))}${TODAY>=CU_FUND.start?` · a hoy cada quien debería llevar ${esc(cuMoney(due))}${behind?` · ${behind} atrasado${behind===1?'':'s'}`:''}`:' · los aportes empiezan en enero'}.</p>
     <details class="cu-fold"><summary>Ver a cada servidor</summary><ul class="cu-fl">${L.sort((a,b)=>b.behind-a.behind||a.p.name.localeCompare(b.p.name)).map(x=>`<li><span class="grow">${esc(x.p.name)}</span><span class="small ${x.left<=0?'cu-pos':x.behind>0?'cu-neg':'muted'}">${x.left<=0?'✓ Completo':x.behind>0?'Atrasado '+esc(cuMoney(x.behind)):'Al día'}</span><b class="cu-amt">${esc(cuMoney(x.paid))}</b></li>`).join('')}</ul></details>
   </div></section>`}
 

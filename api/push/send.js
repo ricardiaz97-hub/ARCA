@@ -186,8 +186,8 @@ function attendance(space, cultos, people, marks) {
   }
   return out;
 }
-// Fondo de la cena de servidores 2027 (como CU_FUND de cuentas.js): $1 al mes desde diciembre 2026 hasta $12.
-const FUND = { id: 'cena2027', total: 12, monthly: 1, start: '2026-12-01' };
+// Fondo de la cena de servidores 2027 (como CU_FUND de cuentas.js): $1 al mes de enero a diciembre 2027 ($12).
+const FUND = { id: 'cena2027', total: 12, monthly: 1, start: '2027-01-01' }; // la cena es en diciembre; en dic 2026 no se recoge
 function fundReminders(people, cuentas) {
   const today = todayIn(), day = today.slice(8);
   if (today < FUND.start || (day !== '01' && day !== '15')) return [];

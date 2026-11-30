@@ -17,7 +17,6 @@
   .rail .spsw{display:none}
   .mbar .spsw{display:flex;margin:0 0 0 auto}
   .spsw button{padding:6px 10px;font-size:.72rem}
-  html[data-space="jev"] .rail{grid-template-columns:repeat(7,minmax(0,1fr))!important}
 }
 
 /* ---------- Tema verde neón y azul ---------- */

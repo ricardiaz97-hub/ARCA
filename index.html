@@ -912,8 +912,14 @@ button.vc.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 
 /* phones */
 @media (max-width:760px){
-  .rail{grid-template-columns:repeat(9,minmax(0,1fr))!important}
-  .nav{font-size:.56rem!important}
+  /* El menú de abajo se desliza de lado (ya no se aprieta cuando hay muchas pestañas) */
+  .rail{display:flex!important;grid-template-columns:none!important;justify-content:flex-start!important;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .rail .nav{flex:1 0 66px;width:auto;scroll-snap-align:start}
+  .rail::after{content:'';position:sticky;right:-4px;flex:0 0 30px;margin-left:-30px;align-self:stretch;pointer-events:none;opacity:0;transition:opacity .2s ease;
+    background:linear-gradient(90deg,transparent,rgba(8,6,6,.9))}
+  .rail.more::after{opacity:1}
+  .nav{font-size:.6rem!important}
   .mbar .mt{display:none}
   .tsn .num{width:26px}
   .tbtns{margin-left:0}
@@ -923,9 +929,9 @@ button.vc.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
   .rolt{font-size:1.5rem;min-width:0}
   .rolsel{max-width:none;width:100%}
   .rolagenda li{flex-wrap:wrap}.rolagenda .grow .trunc{white-space:normal}.rolagenda .pill{margin-left:56px}
-  .rail{border-top:2px solid var(--gold);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding-inline:2px}
+  .rail{border-top:2px solid var(--gold);padding-inline:2px}
   .nav{font-size:.6rem;padding:7px 0 5px;min-width:0;gap:3px}
-  .nav span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nav span{max-width:100%;white-space:nowrap}
   #navItems{display:contents}
   .toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
   .rail .brand,.rail .rail-foot,.rail .cmd{display:none!important}
@@ -1127,6 +1133,7 @@ button.pdfc{cursor:pointer;font:inherit;font-size:.76rem;font-weight:800}
 <link rel="stylesheet" href="/jev.css">
 <link rel="stylesheet" href="/comida.css">
 <link rel="stylesheet" href="/cuentas.css">
+<link rel="stylesheet" href="/venta.css">
 <div class="sky" aria-hidden="true"><i class="stars"></i><i class="ring"></i><i class="grain"></i></div>
 
 <div class="app">
@@ -1185,9 +1192,10 @@ async function connectDrive(){
   catch(e){toast('No se pudo iniciar Google Drive: '+e.message+' — revisa /api/drive/diagnose')}}
 function driveReturnNotice(){const q=new URLSearchParams(location.search);if(q.get('drive')!=='connected')return;toast('✓ Google Drive conectado. Los archivos se guardarán en la carpeta Arca.');q.delete('drive');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}
 /* ---------- constants ---------- */
-const COLS=['people','teams','songs','services','events','projects','tasks','recurring','settings','requests','devos','devoviews','devocomments','setlists','pwresets','eventos','jevacts','jevideas','jevbdays','jevprops','comidas','cuentas','asistencia'];
+const COLS=['people','teams','songs','services','events','projects','tasks','recurring','settings','requests','devos','devoviews','devocomments','setlists','pwresets','eventos','jevacts','jevideas','jevbdays','jevprops','comidas','cuentas','asistencia','ventas'];
 const S={}; COLS.forEach(c=>S[c]=[]);
 const ICON={
+  cuentas:'<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M3 10h18"/><path d="M6 6V5a2 2 0 0 1 2-2h8"/><circle cx="16.5" cy="15" r="1.6"/>',
   inicio:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   servicios:'<path d="M4 5h16M4 10h10M4 15h16M4 20h8"/>',
   personas:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/>',
@@ -1198,8 +1206,8 @@ const ICON={
   devocionales:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/>',
   alabanzas:'<path d="M9 18V5.5l11-2.5v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/>'
 };
-const NAV_PHILLY=[['turno','Tú'],['inicio','Inicio'],['servicios','Servicios'],['alabanzas','Alabanzas'],['personas','Personas'],['equipos','Equipos'],['calendario','Calendario'],['tareas','Tareas'],['devocionales','Devocionales']];
-const NAV_JEV=[['turno','Tú'],['inicio','Inicio'],['actividades','Actividades'],['ideas','Ideas'],['cumples','Cumples'],['personas','Equipo'],['tareas','Tareas']];
+const NAV_PHILLY=[['turno','Tú'],['inicio','Inicio'],['servicios','Servicios'],['alabanzas','Alabanzas'],['personas','Personas'],['equipos','Equipos'],['calendario','Calendario'],['tareas','Tareas'],['cuentas','Cuentas'],['devocionales','Devocionales']];
+const NAV_JEV=[['turno','Tú'],['inicio','Inicio'],['actividades','Actividades'],['ideas','Ideas'],['cumples','Cumples'],['personas','Equipo'],['tareas','Tareas'],['cuentas','Cuentas']];
 const navList=()=>SPACE==='jev'?NAV_JEV:NAV_PHILLY;
 const NAV=NAV_PHILLY;
 const TASK_ST=[['todo','Por hacer'],['doing','En curso'],['review','Por revisar'],['done','Hecho']];
@@ -1212,7 +1220,7 @@ const VOCES=['Femenina','Masculina','Dueto'];
 const now=new Date();
 const ui={alView:'listas',rolMonth:null,rolPerson:'',route:'inicio',serviceId:null,svcTab:'planes',horizon:14,alRange:'semana',alFilter:'',month:new Date(now.getFullYear(),now.getMonth(),1),taskView:'kanban',fProject:'',fAssignee:'',q:''};
 let mode='loading', ASSETS=null;
-{const h=(location.hash||'').slice(1); if(NAV_PHILLY.some(n=>n[0]===h)||NAV_JEV.some(n=>n[0]===h)||h==='evento'||h==='comida'||h==='cuentas'||h==='asistencia') ui.route=h; else {try{if(localStorage.getItem('arca.me'))ui.route='turno'}catch(e){}}}
+{const h=(location.hash||'').slice(1); if(NAV_PHILLY.some(n=>n[0]===h)||NAV_JEV.some(n=>n[0]===h)||h==='evento'||h==='comida'||h==='cuentas'||h==='asistencia'||h==='venta') ui.route=h; else {try{if(localStorage.getItem('arca.me'))ui.route='turno'}catch(e){}}}
 try{const v=localStorage.getItem('nave.taskView'); if(v) ui.taskView=v;}catch(e){}
 
 /* ---------- helpers ---------- */
@@ -1346,7 +1354,7 @@ async function loadSpaces(){
     if(q){history.replaceState(null,'',location.pathname+location.hash);if(mine.includes(q))localStorage.setItem('arca.space',q)}}catch(_){}
   SPACE=SPACES.includes(pref)?pref:SPACES[0];
   SPACE_ROLE=((data||[]).find(r=>r.space===SPACE)||{}).role||'member';
-  if(!navList().some(n=>n[0]===ui.route)&&ui.route!=='evento'&&ui.route!=='cuentas'&&ui.route!=='asistencia'&&!(ui.route==='comida'&&SPACE==='philly'))ui.route='inicio';
+  if(!navList().some(n=>n[0]===ui.route)&&ui.route!=='evento'&&ui.route!=='cuentas'&&ui.route!=='asistencia'&&ui.route!=='venta'&&!(ui.route==='comida'&&SPACE==='philly'))ui.route='inicio';
   applySpace()}
 const SPACE_ORDER=l=>[...new Set(l)].sort((a,b)=>(a==='philly'?-1:b==='philly'?1:0)||a.localeCompare(b));
 async function switchSpace(s){
@@ -2271,7 +2279,7 @@ function vTurno(){
   const isBd=bdayMD(me)===TODAY.slice(5);
   const head=(isBd?`<section class="hbd" style="margin-bottom:16px"><div class="hbd-t"><span class="spark"></span><div><h2>¡Feliz cumpleaños, ${esc(first)}!</h2><p>Todo el equipo de Philly celebra tu vida hoy. Que Dios te bendiga.</p></div></div></section>`:'')+`<div class="turno-top"><div class="me-top">${me.photo?`<img class="meph" src="${assetUrl(me.photo)}" alt="">`:`<span class="meph bg${colorOf(me.id)}" aria-hidden="true">${esc(initials(me.name))}</span>`}<div><span class="gr" aria-hidden="true">ΕΙΡΗΝΗ ΥΜΙΝ</span><h1>Hola, ${esc(first)}</h1></div></div><button class="linkb" data-me="">No soy ${esc(first)}</button></div>`;
   const mgr=MANAGERS.includes(me.id)?`<div class="tmgr"><button class="btn" data-act="newTask">Nueva tarea</button><button class="btn primary" data-act="newService">Nuevo servicio</button></div>`:'';
-  if(!mine.length)return `<div class="turno">${head}${evHook('evBanner',true)+evHook('foodBanner',true)+evHook('asBanner')+evHook('fundPanel')}${mgr}<section class="tcard"><p class="big" style="margin:0">No tienes turnos programados por ahora.</p><p class="small">Cuando te programen, aparecerá aquí.</p></section>${devoPanel()}${myTasksPanel()}${reviewPanel()}${keysPanel()}${reqPanel()}${pwPanel()}${(SUPERVISORS.includes(ME)||PH_ADMIN())?superPanel():''}${evHook('pushPanel')}${helpLine()}</div>`;
+  if(!mine.length)return `<div class="turno">${head}${evHook('ventaBanner')+evHook('fundPanel')+evHook('evBanner',true)+evHook('foodBanner',true)+evHook('asBanner')+evHook('ventaSeed')}${mgr}<section class="tcard"><p class="big" style="margin:0">No tienes turnos programados por ahora.</p><p class="small">Cuando te programen, aparecerá aquí.</p></section>${devoPanel()}${myTasksPanel()}${reviewPanel()}${keysPanel()}${reqPanel()}${pwPanel()}${(SUPERVISORS.includes(ME)||PH_ADMIN())?superPanel():''}${evHook('pushPanel')}${helpLine()}</div>`;
   let si=mine.findIndex(y=>y.id===ui.turnoSel);if(si<0)si=0;
   const x=mine[si],a=(x.assignments||[]).find(a=>a.personId===ME),lead=(x.assignments||[]).some(v=>v.personId===ME&&isLead(v)),myA=(x.assignments||[]).filter(v=>v.personId===ME),out=myA.every(v=>v.status==='declinado'),pend=!out&&myA.some(v=>v.status!=='confirmado'&&v.status!=='declinado');
   const others=(x.assignments||[]).filter(v=>v.personId&&v.personId!==ME&&v.status!=='declinado').sort((p,q)=>isLead(q)-isLead(p));
@@ -2297,7 +2305,7 @@ function vTurno(){
   const next=mine.filter((y,i)=>i!==si).slice(0,6);
   const sup=(SUPERVISORS.includes(ME)||PH_ADMIN())?superPanel():'';
   const later=next.length?`<details class="tcard tfold" data-fold="fechas" ${foldAttr('fechas')}><summary><h2 class="th2">Tus próximas fechas</h2><p class="small">${next.length} ${next.length===1?'fecha':'fechas'}</p></summary><ul class="tnext">${next.map(y=>{const b=(y.assignments||[]).find(a=>a.personId===ME);return `<li><button class="linkb tnext-open" data-tsel="${y.id}"><b>${esc(LDOW[parse(y.date).getDay()].replace(/^./,c=>c.toUpperCase()))} ${parse(y.date).getDate()} de ${esc(parse(y.date).toLocaleDateString('es',{month:'long'}))}</b> · ver</button><span>${esc(ampm(y.time))} · ${esc(y.title)}${isLead(b)?' · <strong>diriges</strong>':''}${b.status==='declinado'?' · no vas':b.status!=='confirmado'?' · <em class="pendq">sin confirmar</em>':''}</span>${b.status!=='confirmado'&&b.status!=='declinado'?`<span class="tbtns" style="margin:6px 0 0"><button class="tb sm ok" data-can="${y.id}">Confirmo</button><button class="tb sm warn" data-cant="${y.id}">No puedo</button></span>`:''}</li>`}).join('')}</ul></details>`:'';
-  return `<div class="turno">${head}${evHook('evBanner',true)+evHook('foodBanner',true)+evHook('asBanner')+evHook('fundPanel')}${CANWRITE===false&&mode==='live'?`<div class="info warn" role="alert" style="margin-bottom:14px"><b>Estás viendo Arca como invitado.</b> Puedes ver todo, pero no confirmar. Suele pasar al abrir el link desde WhatsApp o Gmail: ábrelo en Safari o Chrome con tu sesión de Arca iniciada (o desde la app de Arca), con el correo de tu cuenta de Arca.</div>`:''}${mgr}${svcFold}${devoPanel()}${myTasksPanel()}${reviewPanel()}${keysPanel()}${reqPanel()}${pwPanel()}${sup}${later}${evHook('pushPanel')}${helpLine()}</div>`}
+  return `<div class="turno">${head}${evHook('ventaBanner')+evHook('fundPanel')+evHook('evBanner',true)+evHook('foodBanner',true)+evHook('asBanner')+evHook('ventaSeed')}${CANWRITE===false&&mode==='live'?`<div class="info warn" role="alert" style="margin-bottom:14px"><b>Estás viendo Arca como invitado.</b> Puedes ver todo, pero no confirmar. Suele pasar al abrir el link desde WhatsApp o Gmail: ábrelo en Safari o Chrome con tu sesión de Arca iniciada (o desde la app de Arca), con el correo de tu cuenta de Arca.</div>`:''}${mgr}${svcFold}${devoPanel()}${myTasksPanel()}${reviewPanel()}${keysPanel()}${reqPanel()}${pwPanel()}${sup}${later}${evHook('pushPanel')}${helpLine()}</div>`}
 function helpLine(){const lite=document.documentElement.classList.contains('lite');return `<p class="small center"><button class="linkb" data-lite aria-pressed="${lite}">Modo ligero: ${lite?'encendido':'apagado'}</button> · <button class="linkb" data-tourstart>¿Cómo se usa Arca?</button> · <button class="linkb" data-go="inicio">Ir a la app completa</button> · <button class="linkb" data-mypw>Cambiar mi contraseña</button> · <button class="linkb" data-logout>Cerrar sesión</button></p>`}
 async function setMyStatus(sid,st){const svc=svcLookup(sid);if(!svc)return;
   const list=(svc.assignments||[]).map(a=>a.personId===ME?{...a,status:st}:a);
@@ -2593,8 +2601,16 @@ function renderNav(){if(mode!=='live'||!ME_USER)return;
   const al=myAlerts();const badge=al.total?`<span class="nbadge" aria-label="${esc(alertTitle(al))}">${al.total>9?'9+':al.total}</span>`:'';
   $('#navItems').innerHTML=spaceSwitcher()+navList().map(([k,l])=>`<button class="nav" data-go="${k}" ${ui.route===k?'aria-current="page"':''} ${k==='turno'&&al.total?`title="${esc(alertTitle(al))}"`:''}>${k==='turno'&&mp&&mp.photo?`<img class="navph" src="${assetUrl(mp.photo)}" alt="">`:svg(k)}<span>${l}</span>${k==='turno'?badge:''}</button>`).join('');
   {const mb=document.querySelector('.mbar');if(mb){mb.querySelectorAll('.spsw').forEach(x=>x.remove());const h=spaceSwitcher();if(h)mb.insertAdjacentHTML('beforeend',h)}}
+  railScroll();
   const mt=document.querySelector('.mbar .mt');if(mt){const b0=mt.querySelector('.nbadge');if(b0)b0.remove();if(al.total)mt.insertAdjacentHTML('beforeend',badge)}
 }
+/* Menú deslizable del celular: deja a la vista la pestaña activa y difumina el borde donde hay más pestañas */
+function railEdges(){const r=document.querySelector('.rail');if(!r)return;const can=r.scrollWidth>r.clientWidth+4;
+  r.classList.toggle('more',can&&r.scrollLeft+r.clientWidth<r.scrollWidth-4);r.classList.toggle('less',can&&r.scrollLeft>4)}
+function railScroll(){const r=document.querySelector('.rail');if(!r)return;if(!r.dataset.edges){r.dataset.edges=1;r.addEventListener('scroll',railEdges,{passive:true});addEventListener('resize',railEdges)}
+  if(matchMedia('(max-width:760px)').matches){const c=r.querySelector('.nav[aria-current="page"]');if(c){const L=c.offsetLeft,R=L+c.offsetWidth;
+    if(L<r.scrollLeft+8)r.scrollLeft=Math.max(0,L-24);else if(R>r.scrollLeft+r.clientWidth-8)r.scrollLeft=R-r.clientWidth+24}}
+  railEdges()}
 /* Cambiar de espacio (solo si perteneces a más de uno) */
 function spaceSwitcher(){if(!SPACES_OK||SPACES.length<2)return '';
   return `<div class="spsw" role="group" aria-label="Espacio">${SPACES.map(s=>`<button type="button" data-sp="${esc(s)}" ${s===SPACE?'aria-pressed="true"':''}>${esc((SPACE_INFO[s]||{short:s}).short)}</button>`).join('')}</div>`}
@@ -2654,7 +2670,7 @@ function vInicio(){
   const bdayPanel=(monthB.length||nextOnes.length)?`<section class="panel"><div class="panel-h"><h2>${monthB.length?'Cumpleañeros de '+esc(monthName):'Próximos cumpleaños'}</h2><span class="muted" style="font-size:.84rem">${monthB.length?monthB.length+(monthB.length===1?' persona':' personas'):'Nadie cumple este mes'}</span></div><ul class="list">${monthB.length?monthB.map(p=>bRow(p)).join(''):nextOnes.map(x=>bRow(x.p,x.d)).join('')}</ul></section>`:'';
   const hbd=todayB.length?`<section class="hbd"><div class="hbd-t"><span class="spark"></span><div><h2>¡Feliz cumpleaños, ${esc(todayB.map(p=>p.name.split(/\s+/)[0]).join(' y '))}!</h2><p>Hoy celebramos ${todayB.length>1?'su vida':'tu vida'}. Que Dios ${todayB.length>1?'los':'te'} bendiga en este nuevo año.</p></div></div><div class="row">${todayB.map(p=>waBtn(p)).join('')}</div></section>`:'';
   const tourHint=(()=>{let d=false;try{d=localStorage.getItem('arca.tourHint')==='1'}catch(_){}return !d&&ME&&!tourSeenV()?`<section class="tourhint"><div><b>¿Nuevo en Arca?</b><span>Mira el tour de 1 minuto y aprende dónde está cada cosa.</span></div><button class="btn primary sm" data-tourstart>Ver el tour</button><button class="icon-btn" data-tourhintx aria-label="Cerrar">✕</button></section>`:''})();
-  return tourHint+head+evHook('evBanner',false)+evHook('foodBanner',false)+evHook('cuBanner')+hbd+strip+`<div class="grid2"><div class="stack">${svcPanel}${taskPanel}</div><div class="stack">${bdayPanel}${projPanel}</div></div>${socialPanel()}<p class="small center" style="margin-top:18px"><button class="btn" data-tourstart>¿Cómo se usa Arca? · Ver el tour</button></p>`;
+  return tourHint+head+evHook('ventaBanner')+evHook('fundPanel')+evHook('evBanner',false)+evHook('foodBanner',false)+evHook('cuBanner')+hbd+strip+`<div class="grid2"><div class="stack">${svcPanel}${taskPanel}</div><div class="stack">${bdayPanel}${projPanel}</div></div>${socialPanel()}<p class="small center" style="margin-top:18px"><button class="btn" data-tourstart>¿Cómo se usa Arca? · Ver el tour</button></p>`;
 }
 
 function vServicios(){
@@ -3553,7 +3569,7 @@ function render(){if(DRAG)return;if(mode!=='live'||!ME_USER){if(mode!=='live'&&m
   const a=document.activeElement,fid=a&&a.id&&$('#main').contains(a)?a.id:null,sel=fid&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null,val=fid&&a.tagName==='INPUT'&&!a.dataset.tkadd?a.value:null;
   renderNav();
   document.body.classList.toggle('simple',ui.route==='turno');document.body.dataset.route=ui.route;
-  const v={turno:vTurno,inicio:vInicio,servicios:vServicios,alabanzas:vAlabanzas,personas:vPersonas,equipos:vEquipos,calendario:vCalendario,tareas:vTareas,devocionales:vDevos,evento:()=>evHook('vEvento'),comida:()=>evHook('vComida'),cuentas:()=>evHook('vCuentas'),asistencia:()=>evHook('vAsistencia')}[ui.route]||vInicio;
+  const v={turno:vTurno,inicio:vInicio,servicios:vServicios,alabanzas:vAlabanzas,personas:vPersonas,equipos:vEquipos,calendario:vCalendario,tareas:vTareas,devocionales:vDevos,evento:()=>evHook('vEvento'),comida:()=>evHook('vComida'),cuentas:()=>evHook('vCuentas'),asistencia:()=>evHook('vAsistencia'),venta:()=>evHook('vVenta')}[ui.route]||vInicio;
   /* En otros espacios (JEV+) las pantallas vienen de su propio archivo (jev.js) */
   const sv=SPACE!=='philly'&&typeof window.spaceView==='function'?window.spaceView(SPACE,ui.route):null;
   $('#main').innerHTML=(mode==='local'&&isEmpty()&&ui.route!=='inicio'&&ui.route!=='turno')?noConn():(sv||v)();
@@ -3765,5 +3781,6 @@ init();
 <script src="/comida.js"></script>
 <script src="/cuentas.js"></script>
 <script src="/asistencia.js"></script>
+<script src="/venta.js"></script>
 <script src="/push.js"></script>
 </body></html>
