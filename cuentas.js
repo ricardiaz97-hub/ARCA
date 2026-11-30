@@ -9,6 +9,10 @@
 const CU_COL='cuentas';
 const CU_PLACES=[['caja','Efectivo (caja)'],['banco','Banco']];
 const CU_PLACE=Object.fromEntries(CU_PLACES);
+/* ¿Tienen cuenta de banco? Mientras no (cfg.hasBank), todo es efectivo y no se ve nada del banco.
+   Se enciende en “Saldo inicial y categorías”. Si ya hay algo guardado en el banco, se sigue mostrando. */
+const cuBank=()=>cuCfg().hasBank===true||(Number(cuCfg().openBanco)||0)>0||cuMovs().some(x=>x.place==='banco'||x.type==='tr');
+const cuPlaceTxt=x=>x.type==='tr'?`${CU_PLACE[x.place]||'Caja'} → ${CU_PLACE[x.place==='banco'?'caja':'banco']}`:cuBank()?CU_PLACE[x.place]||'Efectivo (caja)':'';
 const CU_TYPES={in:'Entrada',out:'Salida',tr:'Traspaso'};
 const CU_DEF={
   philly:{in:['Ofrendas','Aportes del equipo','Donaciones','Ventas y actividades','Otro'],
@@ -81,10 +85,10 @@ function vCuentas(){
   const eds=cuEditors();
   const whoEdits=[...new Set([...(SPACE==='philly'?APPROVERS.filter(id=>byId('people',id)):[]),...eds])].map(pName);
   const head=`<div class="head"><div><span class="gr" aria-hidden="true">ΟΙΚΟΝΟΜΙΑ</span><h1>Cuentas</h1><p>El dinero de ${esc(cuSpaceName())}: lo que entra, lo que sale y cuánto hay.</p></div>
-    ${can?`<div class="row cu-act"><button class="btn primary" data-cux="new" data-t="in">+ Entrada</button><button class="btn" data-cux="new" data-t="out">− Salida</button><button class="btn ghost" data-cux="new" data-t="tr">Traspaso</button></div>`:''}</div>`;
+    ${can?`<div class="row cu-act"><button class="btn primary" data-cux="new" data-t="in">+ Entrada</button><button class="btn" data-cux="new" data-t="out">− Salida</button>${cuBank()?'<button class="btn ghost" data-cux="new" data-t="tr">Traspaso</button>':''}</div>`:''}</div>`;
   const ro=!can?`<p class="info cu-ro"><b>Puedes ver las cuentas.</b> ${whoEdits.length?(whoEdits.length===1?'Las lleva ':'Las llevan ')+esc(whoEdits.join(', '))+(SPACE==='philly'?'':' y los administradores')+'.':'Solo los administradores las pueden cambiar.'}</p>`:'';
   const hero=`<section class="cu-hero"><div class="cu-hero-main"><span class="cu-tag">Saldo actual</span><b class="cu-total ${now.total<0?'neg':''}">${esc(cuMoney(now.total))}</b></div>
-    <div class="cu-places">${CU_PLACES.map(([k,l])=>`<div><span>${esc(l)}</span><b class="${now[k]<0?'cu-neg':''}">${esc(cuMoney(now[k]))}</b></div>`).join('')}</div></section>`;
+    <div class="cu-places">${cuBank()?CU_PLACES.map(([k,l])=>`<div><span>${esc(l)}</span><b class="${now[k]<0?'cu-neg':''}">${esc(cuMoney(now[k]))}</b></div>`).join(''):'<div><span>Todo en efectivo</span><b>Aún sin cuenta de banco</b></div>'}</div></section>`;
   const per=`<div class="cu-per"><div class="seg" role="group" aria-label="Ver por"><button data-cux="per" data-k="mes" aria-pressed="${ui.cuPer!=='año'}">Mes</button><button data-cux="per" data-k="año" aria-pressed="${ui.cuPer==='año'}">Año</button></div>
     <div class="cu-nav"><button class="icon-btn" data-cux="prev" aria-label="Anterior">‹</button><b>${esc(p.label)}</b><button class="icon-btn" data-cux="next" aria-label="Siguiente">›</button>${p.from.slice(0,7)!==TODAY.slice(0,7)&&!(ui.cuPer==='año'&&p.from.slice(0,4)===TODAY.slice(0,4))?'<button class="linkb small" data-cux="today">Hoy</button>':''}</div></div>`;
   const stats=`<div class="cu-stats"><div><span>Empezó con</span><b>${esc(cuMoney(start.total))}</b></div><div class="in"><span>Entró</span><b>${esc(cuMoney(sum.in))}</b></div><div class="out"><span>Salió</span><b>${esc(cuMoney(sum.out))}</b></div><div class="hi"><span>Terminó con</span><b>${esc(cuMoney(end.total))}</b></div></div>`;
@@ -103,7 +107,7 @@ function vCuentas(){
     <input id="cuQ" class="cu-q" type="search" placeholder="Buscar referencia, concepto, persona…" value="${esc(ui.cuQ||'')}" aria-label="Buscar movimientos"></div>`;
   let lastDate='';
   const rows=shown.slice(0,300).map(x=>{const dh=x.date!==lastDate?`<li class="cu-day">${esc(fDate(x.date,{weekday:'long',day:'numeric',month:'long'}))}</li>`:'';lastDate=x.date;
-    const who=cuWho(x.pid),place=x.type==='tr'?`${CU_PLACE[x.place]||'Caja'} → ${CU_PLACE[x.place==='banco'?'caja':'banco']}`:CU_PLACE[x.place]||'Efectivo (caja)';
+    const who=cuWho(x.pid),place=cuPlaceTxt(x);
     return dh+`<li class="cu-mv ${x.type}${can?' click':''}" ${can?`data-cux="edit" data-id="${esc(x.id)}"`:''}><span class="cu-mv-ic" aria-hidden="true">${x.type==='in'?'↓':x.type==='out'?'↑':'⇄'}</span>
       <span class="grow"><b>${x.ref?`<button class="cu-ref" data-cux="voucher" data-id="${esc(x.id)}" title="Ver comprobante con código de barras">${esc(x.ref)}</button> `:''}${esc(x.concept||x.cat||CU_TYPES[x.type])}</b><span class="small muted">${[x.type==='tr'?'Traspaso':x.cat,place,who].filter(Boolean).map(esc).join(' · ')}</span>${x.note?`<span class="small cu-note">${esc(x.note)}</span>`:''}</span>
       ${x.receipt&&x.receipt.id?`<a class="cu-rc" href="${esc(assetUrl(x.receipt.id))}" target="_blank" rel="noopener" data-cux="rc" aria-label="Ver comprobante" title="Ver comprobante">📎</a>`:''}
@@ -137,6 +141,7 @@ function cuEdit(x,type){
     intro:(x&&x.ref?`<p class="row" style="margin:0 0 10px"><span class="cu-ref big">${esc(x.ref)}</span><button type="button" class="btn sm" data-cuvoucher="${esc(x.id)}">Imprimir comprobante</button></p>`:'')+(t==='tr'?'<div class="info"><span>Usa esto cuando depositas efectivo en el banco o sacas del banco para la caja. El saldo total no cambia.</span></div>':''),
     fields:[{type:'pair',fields:[{id:'amount',label:'Monto ($)',type:'number',value:cur.amount,min:0,required:true,ph:'0.00'},{id:'date',label:'Fecha',type:'date',value:cur.date,required:true}]},
       t==='tr'?{id:'place',label:'¿De dónde a dónde?',type:'select',value:cur.place||'caja',options:[['caja','De la caja al banco (depósito)'],['banco','Del banco a la caja (retiro)']]}
+        :!cuBank()?{id:'cat',label:'Categoría',type:'select',value:cur.cat,options:cats.map(c=>[c,c])}
         :{type:'pair',fields:[{id:'cat',label:'Categoría',type:'select',value:cur.cat,options:cats.map(c=>[c,c])},{id:'place',label:t==='in'?'¿Dónde quedó?':'¿De dónde salió?',type:'select',value:cur.place||'caja',options:CU_PLACES}]},
       {id:'concept',label:t==='in'?'Concepto':t==='out'?'¿En qué se gastó?':'Concepto (opcional)',value:cur.concept,required:t!=='tr',list:concepts,ph:t==='in'?'Ofrenda del domingo':t==='out'?'Cuerdas para la guitarra':'Depósito de ofrendas'},
       ...(t==='tr'?[]:[{id:'pid',label:t==='in'?'¿Quién lo dio o lo entregó? (opcional)':'¿Quién lo compró o lo pagó? (opcional)',type:'select',value:cur.pid||'',options:people}]),
@@ -157,11 +162,12 @@ function cuShrink(file){return new Promise(res=>{const url=URL.createObjectURL(f
 function cuEditCfg(){if(!cuCanEdit())return;const c=cuCfg(),d=CU_DEF[SPACE]||CU_DEF.philly;
   openForm({title:'Saldo inicial y categorías',saveLabel:'Guardar',
     intro:'<div class="info"><span>El saldo inicial es el dinero que ya había antes del primer movimiento que registraron en Arca.</span></div>',
-    fields:[{type:'pair',fields:[{id:'openCaja',label:'Había en caja ($)',type:'number',value:c.openCaja,min:0,ph:'0.00'},{id:'openBanco',label:'Había en el banco ($)',type:'number',value:c.openBanco,min:0,ph:'0.00'}]},
+    fields:[{id:'hasBank',label:'¿Tienen cuenta de banco?',type:'select',value:cuBank()?'1':'',options:[['','Todavía no: todo es efectivo'],['1','Sí, ya tenemos cuenta de banco']]},
+      {type:'pair',fields:[{id:'openCaja',label:'Había en efectivo ($)',type:'number',value:c.openCaja,min:0,ph:'0.00'},{id:'openBanco',label:'Había en el banco ($, si tienen)',type:'number',value:c.openBanco,min:0,ph:'0.00'}]},
       {id:'catsIn',label:'Categorías de entradas (una por línea)',type:'textarea',value:(c.catsIn&&c.catsIn.length?c.catsIn:d.in).join('\n')},
       {id:'catsOut',label:'Categorías de salidas (una por línea)',type:'textarea',value:(c.catsOut&&c.catsOut.length?c.catsOut:d.out).join('\n')}],
     onSave:async v=>{const L=s=>[...new Set(String(s||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
-      const ok=await save(CU_COL,{...c,id:'cfg',kind:'cfg',openCaja:v.openCaja===''?0:Number(v.openCaja)||0,openBanco:v.openBanco===''?0:Number(v.openBanco)||0,catsIn:L(v.catsIn),catsOut:L(v.catsOut),setAt:new Date().toISOString(),setBy:ME});
+      const ok=await save(CU_COL,{...c,id:'cfg',kind:'cfg',hasBank:v.hasBank==='1',openCaja:v.openCaja===''?0:Number(v.openCaja)||0,openBanco:v.openBanco===''?0:Number(v.openBanco)||0,catsIn:L(v.catsIn),catsOut:L(v.catsOut),setAt:new Date().toISOString(),setBy:ME});
       if(ok)toast('Listo.')}})}
 function cuEditEditors(){if(!cuAdmin())return toast('Solo los administradores eligen quién edita las cuentas.');const cur=(byId(CU_COL,'editors')||{}).ids||[];
   const fixed=SPACE==='philly'?APPROVERS:[];
@@ -174,12 +180,12 @@ function cuEditEditors(){if(!cuAdmin())return toast('Solo los administradores el
 function cuPeriodMovs(){const p=cuPeriod();return {p,list:cuSorted(cuMovs().filter(x=>cuIn(p,x))).reverse()}}
 function cuWaText(){const {p,list}=cuPeriodMovs(),s=cuSum(list),a=cuBalance(p.from),b=cuBalance(p.to);
   const cat=t=>{const m=new Map();for(const x of list)if(x.type===t)m.set(x.cat||'Otro',(m.get(x.cat||'Otro')||0)+cuAmt(x));return [...m].sort((x,y)=>y[1]-x[1]).map(([c,v])=>`• ${c}: ${cuMoney(v)}`).join('\n')};
-  return `💰 Cuentas de ${cuSpaceName()} · ${p.label}\n\nEmpezó con: ${cuMoney(a.total)}\nEntró: ${cuMoney(s.in)}\nSalió: ${cuMoney(s.out)}\nTerminó con: ${cuMoney(b.total)}\n(Caja ${cuMoney(b.caja)} · Banco ${cuMoney(b.banco)})${s.in?`\n\nEntradas:\n${cat('in')}`:''}${s.out?`\n\nSalidas:\n${cat('out')}`:''}\n\nEl detalle está en Arca → Cuentas.`}
+  return `💰 Cuentas de ${cuSpaceName()} · ${p.label}\n\nEmpezó con: ${cuMoney(a.total)}\nEntró: ${cuMoney(s.in)}\nSalió: ${cuMoney(s.out)}\nTerminó con: ${cuMoney(b.total)}${cuBank()?`\n(Caja ${cuMoney(b.caja)} · Banco ${cuMoney(b.banco)})`:''}${s.in?`\n\nEntradas:\n${cat('in')}`:''}${s.out?`\n\nSalidas:\n${cat('out')}`:''}\n\nEl detalle está en Arca → Cuentas.`}
 function cuCsv(){const {p,list}=cuPeriodMovs();const q=v=>{const s=String(v??'');return /[",;\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   let run=cuBalance(p.from).total;
   const rows=[['Referencia','Fecha','Tipo','Categoría','Concepto','Dónde','Persona','Entrada','Salida','Saldo','Nota','Registró']];
   for(const x of list){const d=cuDelta(x);run=Math.round((run+d.caja+d.banco)*100)/100;
-    rows.push([cuRefOf(x),x.date,CU_TYPES[x.type],x.cat||'',x.concept||'',x.type==='tr'?`${CU_PLACE[x.place]||'Caja'} → ${CU_PLACE[x.place==='banco'?'caja':'banco']}`:CU_PLACE[x.place]||'',cuWho(x.pid),x.type==='in'?cuAmt(x).toFixed(2):'',x.type==='out'?cuAmt(x).toFixed(2):'',run.toFixed(2),x.note||'',cuWho(x.by)])}
+    rows.push([cuRefOf(x),x.date,CU_TYPES[x.type],x.cat||'',x.concept||'',cuPlaceTxt(x),cuWho(x.pid),x.type==='in'?cuAmt(x).toFixed(2):'',x.type==='out'?cuAmt(x).toFixed(2):'',run.toFixed(2),x.note||'',cuWho(x.by)])}
   const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`cuentas-${SPACE}-${p.from.slice(0,ui.cuPer==='año'?4:7)}.csv`;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Descargado. Ábrelo con Excel o Google Sheets.')}
@@ -191,7 +197,7 @@ function cuPrint(){const {p,list}=cuPeriodMovs(),s=cuSum(list),a=cuBalance(p.fro
     table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#666}.n{text-align:right;white-space:nowrap}.r{font-family:ui-monospace,Menlo,monospace;font-weight:700;white-space:nowrap}small{color:#666}
     .f{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.f div{border-top:1px solid #111;padding-top:6px;text-align:center;font-size:12px}</style></head><body>
     <h1>Cuentas de ${esc(cuSpaceName())} · ${esc(p.label)}</h1><p>Taber Olocuilta · impreso el ${esc(fDate(TODAY,{day:'numeric',month:'long',year:'numeric'}))}</p>
-    <div class="s"><div><span>Empezó con</span><b>${esc(cuMoney(a.total))}</b></div><div><span>Entró</span><b>${esc(cuMoney(s.in))}</b></div><div><span>Salió</span><b>${esc(cuMoney(s.out))}</b></div><div><span>Terminó con</span><b>${esc(cuMoney(b.total))}</b><span>Caja ${esc(cuMoney(b.caja))} · Banco ${esc(cuMoney(b.banco))}</span></div></div>
+    <div class="s"><div><span>Empezó con</span><b>${esc(cuMoney(a.total))}</b></div><div><span>Entró</span><b>${esc(cuMoney(s.in))}</b></div><div><span>Salió</span><b>${esc(cuMoney(s.out))}</b></div><div><span>Terminó con</span><b>${esc(cuMoney(b.total))}</b>${cuBank()?`<span>Caja ${esc(cuMoney(b.caja))} · Banco ${esc(cuMoney(b.banco))}</span>`:''}</div></div>
     <table><thead><tr><th>Ref.</th><th>Fecha</th><th>Concepto</th><th class="n">Entrada</th><th class="n">Salida</th><th class="n">Saldo</th></tr></thead><tbody>${tr||'<tr><td colspan="6">Sin movimientos.</td></tr>'}</tbody></table>
     <div class="f"><div>Encargado de cuentas</div><div>Revisado por</div></div><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()}
 
@@ -264,11 +270,11 @@ function cuFundCollect(){if(!cuCanEdit())return toast('Solo quienes llevan las c
   openForm({title:'Registrar aportes del fondo',saveLabel:'Registrar',
     intro:'<div class="info"><span>Marca a quienes te dieron su aporte. Se guarda como entrada en Cuentas y a cada quien le baja su contador en Tú.</span></div>',
     fields:[{type:'pair',fields:[{id:'amount',label:'Cada quien dio ($)',type:'number',value:CU_FUND.monthly,min:0},{id:'date',label:'Fecha',type:'date',value:TODAY}]},
-      {id:'place',label:'¿Dónde quedó?',type:'select',value:'caja',options:CU_PLACES},
+      ...(cuBank()?[{id:'place',label:'¿Dónde quedó?',type:'select',value:'caja',options:CU_PLACES}]:[]),
       {id:'ids',label:'¿Quiénes dieron?',type:'multi',value:[],options:L.map(p=>{const s=cuFundState(p.id);return [p.id,`${p.name} · falta ${cuMoney(s.left)}${s.behind>0?' (atrasado '+cuMoney(s.behind)+')':''}`]}),none:'Todos completaron su fondo. 🎉'}],
     onSave:async v=>{const amt=Math.round((Number(v.amount)||0)*100)/100;if(!(amt>0))return toast('Escribe un monto mayor que cero.');if(!v.ids.length)return toast('Marca al menos a una persona.');
       let n=0,ref=await cuMaxRef();for(const pid of v.ids){const a=Math.min(amt,cuFundLeft(pid))||amt;ref++;
-        const ok=await save(CU_COL,{ref:cuPrefix()+ref,kind:'mov',type:'in',amount:a,date:v.date,place:v.place,cat:CU_FUND.cat,concept:'Fondo cena 2027 · '+pName(pid),pid,fund:CU_FUND.id,note:'',by:ME,at:new Date().toISOString()});if(ok)n++}
+        const ok=await save(CU_COL,{ref:cuPrefix()+ref,kind:'mov',type:'in',amount:a,date:v.date,place:v.place||'caja',cat:CU_FUND.cat,concept:'Fondo cena 2027 · '+pName(pid),pid,fund:CU_FUND.id,note:'',by:ME,at:new Date().toISOString()});if(ok)n++}
       await cuBumpRef(ref);
       toast(n===v.ids.length?`Listo: ${n} aporte${n===1?'':'s'} registrado${n===1?'':'s'}.`:`Se registraron ${n} de ${v.ids.length}. Revisa tu conexión.`)}})}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cux="fund"]');if(!t||t.closest('#drawerRoot'))return;e.stopImmediatePropagation();cuFundCollect()},true);
@@ -281,7 +287,7 @@ function cuBarcode(text,h=60){const vals=[...String(text)].map(ch=>Math.min(95,M
   let x=10,bars='';for(const p of pats)[...p].forEach((w,i)=>{w=Number(w);if(i%2===0)bars+=`<rect x="${x}" y="0" width="${w}" height="${h}"/>`;x+=w});
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x+10} ${h}" width="${(x+10)*3}" height="${h*1.3}" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Código de barras ${esc(text)}"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">${bars}</g></svg>`}
 function cuVoucher(x){if(!x)return;const w=window.open('','_blank');if(!w)return toast('Permite las ventanas emergentes para imprimir.');
-  const who=cuWho(x.pid),place=x.type==='tr'?`${CU_PLACE[x.place]||'Caja'} → ${CU_PLACE[x.place==='banco'?'caja':'banco']}`:CU_PLACE[x.place]||'Efectivo (caja)';
+  const who=cuWho(x.pid),place=cuPlaceTxt(x);
   const row=(k,v)=>v?`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`:'';
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(x.ref||'Comprobante')} · Cuentas de ${esc(cuSpaceName())}</title><style>body{font:14px -apple-system,Segoe UI,sans-serif;color:#111;margin:28px;max-width:560px}
     h1{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#666;margin:0}.ref{font:800 34px ui-monospace,Menlo,monospace;margin:4px 0 2px}.amt{font-size:26px;font-weight:800;margin:0 0 14px}
