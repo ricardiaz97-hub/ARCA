@@ -1,7 +1,9 @@
 // Manda avisos al teléfono.
-//  · POST (desde Arca, con sesión): asignaciones de servicios y tareas, movimientos de la votación de comida y aviso de prueba.
+//  · POST (desde Arca, con sesión): asignaciones de servicios, cultos de JEV+ y tareas, encargos de JEV+, actividades
+//    nuevas de JEV+, movimientos de la votación de comida y aviso de prueba.
 //    El navegador solo dice qué cambió; los textos se arman aquí con lo guardado en Supabase.
-//  · GET (Vercel Cron, una vez al día por la tarde): “Mañana sirves” y “Tu tarea vence mañana”.
+//  · GET (Vercel Cron, una vez al día a las 6 p. m.): “Mañana sirves”, “Tu tarea vence mañana”, “Mañana: actividad de JEV+”,
+//    cumpleaños de JEV+, “¿Llegaste al culto?” y el dólar del fondo de la cena de servidores (días 1 y 15).
 import { supabaseAdmin } from '../../lib/supabase-admin.js';
 import { currentUser } from '../../lib/arca-auth.js';
 import { spacesOfEmail } from '../../lib/arca-admins.js';
@@ -18,6 +20,14 @@ const dow = s => new Date(s + 'T12:00:00Z').getUTCDay();
 const fDate = s => new Date(s + 'T12:00:00Z').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const ampm = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return ((h + 11) % 12 + 1) + ':' + pad(m || 0) + (h < 12 ? ' a. m.' : ' p. m.'); };
 const norm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+// Dónde abre el aviso: en JEV+ la app cambia sola de espacio (?sp=jev).
+const link = (space, route) => (space === 'jev' ? '/?sp=jev#' : '/#') + route;
+// Avisos de JEV+: se nota de qué grupo vienen (hay quien está en los dos).
+const dress = (space, t) => space !== 'jev' ? t : { ...t, msg: { ...t.msg, title: 'JEV+ · ' + t.msg.title, icon: '/img/jev-icon-192.png', space: 'jev' } };
+const active = p => p && p.status !== 'inactivo';
+// Lista de lo que se necesita de una actividad o propuesta (en actividades vive en 'gear'; las cosas viejas sin kind en 'items').
+const gearOf = r => [...(Array.isArray(r.gear) ? r.gear : []), ...(Array.isArray(r.items) ? r.items : []).filter(x => x && x.kind !== 'item' && x.kind !== 'header')];
 
 async function records(sb, space, collection, ids) {
   let q = sb.from('arca_records').select('id,data').eq('space', space).eq('collection', collection);
@@ -52,6 +62,20 @@ async function assigned(sb, space, b, people, actor) {
         url: '/#turno', route: 'turno', tag: 'svc-' + svc.id } };
     }).filter(Boolean);
   }
+  if (b.collection === 'jevacts') {
+    const [a] = await records(sb, space, 'jevacts', [String(b.id)]);
+    if (!a) return [];
+    const asg = Array.isArray(a.assignments) ? a.assignments : [];
+    return ids.map(pid => {
+      const mine = asg.filter(x => x.personId === pid && x.status !== 'declinado');
+      const p = people.get(pid);
+      if (!mine.length || !p) return null;
+      return { personId: pid, email: p.email, msg: {
+        title: `🙌 Te programaron: ${a.title || 'Culto'}`,
+        body: `${[...new Set(mine.map(x => x.position).filter(Boolean))].join(', ') || 'Servir'} · ${fDate(a.date)}${a.time ? ' · ' + ampm(a.time) : ''}${by ? ' · de ' + by : ''}. Entra a confirmar.`,
+        url: link(space, 'turno'), route: 'turno', tag: 'jact-' + a.id } };
+    }).filter(Boolean);
+  }
   if (b.collection === 'tasks') {
     const [t] = await records(sb, space, 'tasks', [String(b.id)]);
     if (!t || t.status === 'done') return [];
@@ -59,7 +83,31 @@ async function assigned(sb, space, b, people, actor) {
     return ids.filter(pid => ass.has(pid) && people.get(pid)).map(pid => ({ personId: pid, email: people.get(pid).email, msg: {
       title: '📌 Nueva tarea para ti',
       body: `${t.title || 'Tarea'}${t.due ? ' · vence el ' + fDate(t.due) : ''}${by ? ' · de ' + by : ''}`,
-      url: '/#tareas', route: 'tareas', tag: 'task-' + t.id } }));
+      url: link(space, 'tareas'), route: 'tareas', tag: 'task-' + t.id } }));
+  }
+  return [];
+}
+
+/* ---------- JEV+: actividades nuevas y encargos ---------- */
+async function jev(sb, space, b, people, actor) {
+  const by = actor ? first(actor.name) : 'Un líder';
+  if (b.event === 'newact') {
+    const [a] = await records(sb, space, 'jevacts', [String(b.id)]);
+    if (!a || !a.date || a.date < todayIn()) return [];
+    const msg = { title: `📅 Nueva actividad: ${a.title || 'Actividad'}`, body: `${fDate(a.date)}${a.time ? ' · ' + ampm(a.time) : ''}${a.place ? ' · ' + a.place : ''}. Entra y toca “Voy a ir”.`, url: link(space, 'actividades'), route: 'actividades', tag: 'jnew-' + a.id };
+    return [...people.values()].filter(active).map(p => ({ personId: p.id, email: p.email, msg }));
+  }
+  if (b.event === 'encargo') {
+    const col = b.collection === 'jevprops' ? 'jevprops' : 'jevacts';
+    const [r] = await records(sb, space, col, [String(b.id)]);
+    if (!r) return [];
+    const ids = new Set((Array.isArray(b.itemIds) ? b.itemIds : []).map(String));
+    const byWho = new Map();
+    for (const it of gearOf(r)) if (ids.has(String(it.id)) && it.who && people.get(it.who)) byWho.set(it.who, [...(byWho.get(it.who) || []), it]);
+    return [...byWho].map(([pid, L]) => ({ personId: pid, email: people.get(pid).email, msg: {
+      title: `🎒 Te toca llevar: ${L.map(it => it.name + (Number(it.qty) > 1 ? ' ×' + it.qty : '')).join(', ')}`,
+      body: `${r.title || 'Actividad'}${r.date ? ' · ' + fDate(r.date) : ''} · te lo encargó ${by}.`,
+      url: link(space, 'turno'), route: 'turno', tag: 'jgear-' + r.id } }));
   }
   return [];
 }
@@ -110,20 +158,63 @@ async function comida(sb, space, b, people, actor) {
 }
 
 /* ---------- Recordatorios diarios (cron) ---------- */
-async function daily(sb, res) {
-  const space = 'philly';
-  const tomorrow = addDays(todayIn(), 1);
-  const [people, services, recurring, tasks] = await Promise.all(['people', 'services', 'recurring', 'tasks'].map(c => records(sb, space, c)));
+// Cultos de Philly de un día: los guardados y los que se repiten (como occurrences() de index.html).
+function svcsOn(date, services, recurring) {
+  const real = services.filter(s => s.date === date && !s.cancelled);
+  const ids = new Set(services.filter(s => s.date === date).map(s => s.id));
+  const last = new Date(addDays(date, 7) + 'T12:00:00Z').getUTCMonth() !== new Date(date + 'T12:00:00Z').getUTCMonth();
+  const virt = recurring.filter(r => r.active !== false && Number(r.weekday) === dow(date) && (r.freq === 'last' ? last : !(r.skipLast && last)))
+    .map(r => ({ id: 'r-' + r.id + '-' + date, title: r.title, date, time: r.time, recurringId: r.id, assignments: [] }))
+    .filter(s => !ids.has(s.id));
+  return [...real, ...virt];
+}
+// “¿Llegaste al culto?”: a las 6 p. m. pregunta por los cultos de hoy que ya pasaron (antes de las 5:30)
+// y por los de ayer en la noche. Solo a quien todavía no lo marcó.
+function attendance(space, cultos, people, marks) {
+  const today = todayIn(), yest = addDays(today, -1), late = t => String(t || '') > '17:30';
+  const out = [];
+  for (const c of cultos) {
+    const ask = (c.date === today && !late(c.time)) || (c.date === yest && late(c.time));
+    if (!ask) continue;
+    for (const p of people) {
+      if (!active(p) || marks.has(c.id + '~' + p.id)) continue;
+      out.push({ personId: p.id, email: p.email, msg: {
+        title: `🙏 ¿Llegaste al culto${c.date === today ? ' de hoy' : ' de anoche'}?`,
+        body: `${c.title || 'Culto'}${c.time ? ' (' + ampm(c.time) + ')' : ''}. Márcalo en Arca: si llegaste a servir o a escuchar.`,
+        url: link(space, 'turno'), route: 'turno', tag: 'asis-' + c.id } });
+    }
+  }
+  return out;
+}
+// Fondo de la cena de servidores 2027 (como CU_FUND de cuentas.js): $1 al mes desde diciembre 2026 hasta $12.
+const FUND = { id: 'cena2027', total: 12, monthly: 1, start: '2026-12-01' };
+function fundReminders(people, cuentas) {
+  const today = todayIn(), day = today.slice(8);
+  if (today < FUND.start || (day !== '01' && day !== '15')) return [];
+  const y = Number(today.slice(0, 4)) - Number(FUND.start.slice(0, 4)), m = Number(today.slice(5, 7)) - Number(FUND.start.slice(5, 7));
+  const due = Math.min(FUND.total, (y * 12 + m + 1) * FUND.monthly);
+  const paid = new Map();
+  for (const x of cuentas) if (x.kind === 'mov' && x.type === 'in' && x.fund === FUND.id && x.pid) paid.set(x.pid, (paid.get(x.pid) || 0) + (Number(x.amount) || 0));
+  const out = [];
+  for (const p of people) {
+    if (!active(p)) continue;
+    const got = Math.round((paid.get(p.id) || 0) * 100) / 100, left = Math.max(0, FUND.total - got), behind = Math.max(0, due - got);
+    if (left <= 0 || behind <= 0) continue;
+    out.push({ personId: p.id, email: p.email, msg: {
+      title: day === '01' ? '💵 Este mes toca tu dólar del fondo' : '💵 Recuerda tu dólar del fondo',
+      body: `Cena de servidores 2027: te faltan ${money(left)}${behind > FUND.monthly ? ` (vas atrasado ${money(behind)})` : ''}. Entrégalo a quien lleva las cuentas.`,
+      url: '/#turno', route: 'turno', tag: 'fondo-' + today.slice(0, 7) } });
+  }
+  return out;
+}
+
+async function dailyPhilly(sb) {
+  const space = 'philly', today = todayIn(), tomorrow = addDays(today, 1);
+  const [people, services, recurring, tasks, asis, cuentas] = await Promise.all(['people', 'services', 'recurring', 'tasks', 'asistencia', 'cuentas'].map(c => records(sb, space, c)));
   const P = new Map(people.map(p => [p.id, p]));
   const recById = new Map(recurring.map(r => [r.id, r]));
-  const real = services.filter(s => s.date === tomorrow && !s.cancelled);
-  const ids = new Set(services.filter(s => s.date === tomorrow).map(s => s.id));
-  const last = new Date(addDays(tomorrow, 7) + 'T12:00:00Z').getUTCMonth() !== new Date(tomorrow + 'T12:00:00Z').getUTCMonth();
-  const virt = recurring.filter(r => r.active !== false && Number(r.weekday) === dow(tomorrow) && (r.freq === 'last' ? last : !(r.skipLast && last)))
-    .map(r => ({ id: 'r-' + r.id + '-' + tomorrow, title: r.title, date: tomorrow, time: r.time, recurringId: r.id, assignments: [] }))
-    .filter(s => !ids.has(s.id));
-  const targets = [];
-  for (const s of [...real, ...virt]) {
+  const rem = [];
+  for (const s of svcsOn(tomorrow, services, recurring)) {
     const byPerson = new Map();
     for (const a of lineupOf(s, recById)) {
       const p = a.personId && P.get(a.personId);
@@ -133,17 +224,70 @@ async function daily(sb, res) {
       cur.pend = cur.pend || a.status !== 'confirmado';
       byPerson.set(a.personId, cur);
     }
-    for (const [pid, x] of byPerson) targets.push({ personId: pid, email: P.get(pid).email, msg: {
+    for (const [pid, x] of byPerson) rem.push({ personId: pid, email: P.get(pid).email, msg: {
       title: `⏰ Mañana sirves: ${s.title || 'Servicio'}`,
       body: `${[...new Set(x.pos)].join(', ') || 'Servir'}${s.time ? ' · ' + ampm(s.time) : ''}${x.pend ? ' · aún no confirmas' : ''}`,
       url: '/#turno', route: 'turno', tag: 'rem-' + s.id } });
   }
   for (const t of tasks.filter(t => t.due === tomorrow && t.status !== 'done')) {
     const ass = [...new Set([...(Array.isArray(t.assigneeIds) ? t.assigneeIds : []), t.assigneeId].filter(Boolean))];
-    for (const pid of ass) if (P.get(pid)) targets.push({ personId: pid, email: P.get(pid).email, msg: { title: '📌 Tu tarea vence mañana', body: t.title || 'Tarea', url: '/#tareas', route: 'tareas', tag: 'due-' + t.id } });
+    for (const pid of ass) if (P.get(pid)) rem.push({ personId: pid, email: P.get(pid).email, msg: { title: '📌 Tu tarea vence mañana', body: t.title || 'Tarea', url: '/#tareas', route: 'tareas', tag: 'due-' + t.id } });
   }
-  const sent = targets.length ? await deliver(targets, 'recordatorios') : 0;
-  return res.json({ ok: true, date: tomorrow, targets: targets.length, sent });
+  const cultos = [...svcsOn(today, services, recurring), ...svcsOn(addDays(today, -1), services, recurring)];
+  const marks = new Set(asis.map(r => r.id));
+  return { recordatorios: rem, asistencia: attendance(space, cultos, people, marks), fondo: fundReminders(people, cuentas) };
+}
+
+async function dailyJev(sb) {
+  const space = 'jev', today = todayIn(), tomorrow = addDays(today, 1);
+  const [people, acts, tasks, bdays, asis] = await Promise.all(['people', 'jevacts', 'tasks', 'jevbdays', 'asistencia'].map(c => records(sb, space, c)));
+  const P = new Map(people.map(p => [p.id, p]));
+  const rem = [];
+  // Mañana: a quien va, sirve o lleva algo.
+  for (const a of acts.filter(a => a.date === tomorrow)) {
+    const who = new Map();
+    const add = (pid, k, v) => { if (!P.get(pid) || !active(P.get(pid))) return; const c = who.get(pid) || { pos: [], gear: [], going: false }; if (k === 'going') c.going = true; else c[k].push(v); who.set(pid, c); };
+    for (const pid of a.going || []) add(pid, 'going');
+    for (const x of a.assignments || []) if (x.personId && x.status !== 'declinado') add(x.personId, 'pos', x.position || 'Servir');
+    for (const pid of a.crew || []) add(pid, 'going');
+    for (const it of gearOf(a)) if (it.who && !it.done) add(it.who, 'gear', it.name + (Number(it.qty) > 1 ? ' ×' + it.qty : ''));
+    for (const [pid, x] of who) rem.push({ personId: pid, email: P.get(pid).email, msg: {
+      title: `⏰ Mañana: ${a.title || 'Actividad'}`,
+      body: [a.time ? ampm(a.time) : '', a.place, x.pos.length ? 'sirves en ' + [...new Set(x.pos)].join(', ') : '', x.gear.length ? 'llevas ' + x.gear.join(', ') : ''].filter(Boolean).join(' · '),
+      url: link(space, 'turno'), route: 'turno', tag: 'jrem-' + a.id } });
+  }
+  for (const t of tasks.filter(t => t.due === tomorrow && t.status !== 'done')) {
+    const ass = [...new Set([...(Array.isArray(t.assigneeIds) ? t.assigneeIds : []), t.assigneeId].filter(Boolean))];
+    for (const pid of ass) if (P.get(pid)) rem.push({ personId: pid, email: P.get(pid).email, msg: { title: '📌 Tu tarea vence mañana', body: t.title || 'Tarea', url: link(space, 'tareas'), route: 'tareas', tag: 'due-' + t.id } });
+  }
+  // Cumpleaños de hoy (personas del equipo y cumpleañeros que no son usuarios).
+  const md = today.slice(5), mdOf = b => { const m = /^(\d{4}-)?(\d{2})-(\d{2})$/.exec(String(b || '')); return m ? m[2] + '-' + m[3] : ''; };
+  const cumple = [...people.filter(p => active(p) && mdOf(p.birth) === md).map(p => ({ pid: p.id, name: p.name })),
+    ...bdays.filter(b => mdOf(b.md || b.birth) === md && !people.some(p => active(p) && mdOf(p.birth) === md && norm(p.name) === norm(b.name))).map(b => ({ pid: '', name: b.name }))];
+  for (const c of cumple) for (const p of people.filter(active)) {
+    const me = c.pid && p.id === c.pid;
+    rem.push({ personId: p.id, email: p.email, msg: me
+      ? { title: `🎉 ¡Feliz cumpleaños, ${first(c.name)}!`, body: 'Todo JEV+ celebra contigo hoy. ¡Dios te bendiga!', url: link(space, 'cumples'), route: 'cumples', tag: 'bday-' + md }
+      : { title: `🎂 Hoy cumple ${c.name}`, body: 'Mándale un saludo. 🎉', url: link(space, 'cumples'), route: 'cumples', tag: 'bday-' + md + '-' + norm(c.name).slice(0, 20) } });
+  }
+  const cultos = acts.filter(a => (a.kind || 'culto') === 'culto' && (a.date === today || a.date === addDays(today, -1)));
+  const marks = new Set(asis.map(r => r.id));
+  return { recordatorios: rem, asistencia: attendance(space, cultos, people, marks) };
+}
+
+async function daily(sb, res) {
+  const out = {}, subs = await allSubs();
+  for (const [space, fn] of [['philly', dailyPhilly], ['jev', dailyJev]]) {
+    try {
+      const groups = await fn(sb);
+      out[space] = {};
+      for (const [cat, list] of Object.entries(groups)) {
+        const targets = list.map(t => dress(space, t));
+        out[space][cat] = { targets: targets.length, sent: targets.length ? await deliver(targets, cat, subs) : 0 };
+      }
+    } catch (e) { console.error('daily', space, e); out[space] = { error: e.message || 'error' }; }
+  }
+  return res.json({ ok: true, date: todayIn(), ...out });
 }
 
 export default async function handler(req, res) {
@@ -181,9 +325,11 @@ export default async function handler(req, res) {
     let targets = [], cat = '';
     if (b.kind === 'assigned') { cat = 'asignaciones'; targets = await assigned(sb, space, b, people, actor); }
     else if (b.kind === 'comida') { cat = 'comida'; targets = await comida(sb, space, b, people, actor); }
+    else if (b.kind === 'jev' && space === 'jev') { cat = b.event === 'newact' ? 'actividades' : 'asignaciones'; targets = await jev(sb, space, b, people, actor); }
     else return res.status(400).json({ error: 'bad_kind' });
     // Nunca te avisa de lo que tú mismo hiciste (salvo un pago que otro marcó por ti).
     if (b.event !== 'paid') targets = targets.filter(t => !(actor && t.personId === actor.id) && !(t.email && lower(t.email) === email));
+    targets = targets.map(t => dress(space, t));
     const sent = targets.length ? await deliver(targets, cat) : 0;
     res.json({ ok: true, targets: targets.length, sent });
   } catch (e) {

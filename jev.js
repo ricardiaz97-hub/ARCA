@@ -256,7 +256,16 @@ const JEV_SRC=Object.fromEntries(JEV_SRCS);
 const jevItemCosts=it=>!['prestado','tenemos','donado'].includes(it.src||'compra');
 const JEV_CAT=Object.fromEntries(JEV_CATS);
 const jevMoney=n=>'$'+(Math.round((Number(n)||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const jevPItems=p=>Array.isArray(p.items)?p.items:[];
+/* En una actividad, 'items' es el orden del culto (partes con kind 'item' o 'header'); su lista de lo que se necesita
+   vive en 'gear'. Antes las dos iban en 'items' y se mezclaban: las cosas sin kind que quedaron ahí se leen como lista. */
+const jevPItems=p=>{if(!p)return [];const raw=Array.isArray(p.items)?p.items:[];
+  if(!jevLIsAct(p))return raw;return [...(Array.isArray(p.gear)?p.gear:[]),...raw.filter(x=>x&&x.kind!=='item'&&x.kind!=='header')]};
+const jevPSetItems=(cur,L)=>jevLIsAct(cur)?{...cur,gear:L,items:jevItems(cur)}:{...cur,items:L};
+/* Lee la versión más nueva de la base antes de cambiar la lista, para no pisar lo que otro acaba de guardar. */
+async function jevFresh(id){const col=byId('jevprops',id)?'jevprops':'jevacts';
+  try{const {data,error}=await SB.from('arca_records').select('data').eq('space',SPACE).eq('collection',col).eq('id',id).maybeSingle();
+    if(!error&&data&&data.data){const rec={id,...data.data};const i=S[col].findIndex(x=>x.id===id);if(i>=0)S[col][i]=rec;return rec}}catch(_){}
+  return jevLGet(id)}
 const jevItemSub=it=>jevItemCosts(it)?(Number(it.qty)||1)*(Number(it.price)||0):0;
 const jevPTotal=p=>jevPItems(p).reduce((t,it)=>t+jevItemSub(it),0);
 /* La misma página sirve para propuestas ('jevprops') y para actividades y cultos ('jevacts'). */
@@ -352,12 +361,12 @@ function jevEditLItem(p,it={}){
     {id:'note',label:'Nota (opcional)',value:it.note,ph:'Marca, color, a qué hora llevarlo, a quién pedírselo…'}],
     onSave:async v=>{
       if(v.link&&!isUrl(v.link)){toast('El link no parece válido.');return}
-      const cur=jevLGet(p.id)||p,L=[...jevPItems(cur)];
+      const cur=await jevFresh(p.id)||p,L=[...jevPItems(cur)];
       const n={id:it.id||uid(),done:!!it.done,...it,name:v.name.trim(),qty:Math.max(1,Number(v.qty)||1),price:v.price===''?'':Math.max(0,Number(v.price)||0),cat:v.cat,src:v.src,who:ed?v.who:((!it.who||it.who===ME)&&(v.who===ME||v.who==='')?v.who:(it.who||'')),paidBy:v.paidBy,reimbursed:v.paidBy===it.paidBy?!!it.reimbursed:false,link:v.link.trim(),note:v.note.trim()};
       const i=L.findIndex(x=>x.id===n.id);if(i>=0)L[i]=n;else L.push(n);
-      await jevLSave({...cur,items:L});
+      await jevLSave(jevPSetItems(cur,L));
       if(n.who&&n.who!==it.who&&n.who!==ME)toast(`Asignado a ${jevFirst(n.who)}. Lo verá en su pestaña Tú.`)},
-    onDelete:it.id&&(ed||it.who===ME)?async()=>{const cur=jevLGet(p.id)||p;await jevLSave({...cur,items:jevPItems(cur).filter(x=>x.id!==it.id)})}:null});
+    onDelete:it.id&&(ed||it.who===ME)?async()=>{const cur=await jevFresh(p.id)||p;await jevLSave(jevPSetItems(cur,jevPItems(cur).filter(x=>x.id!==it.id)))}:null});
 }
 function jevAssignLItem(p,it){
   openForm({title:'Asignar encargado',saveLabel:'Asignar',intro:`<div class="info"><b>${esc(it.name)}</b><span>Esta persona se encarga de conseguirlo y llevarlo. Lo verá en su pestaña Tú.</span></div>`,fields:[
@@ -384,8 +393,8 @@ function jevCrewText(p){
     (by['']?`\n\n❓ *Sin encargado:* ${by[''].map(it=>it.name).join(', ')}`:'')+`\n\nArca · JEV+`;
 }
 async function jevLItemPatch(pid,itemId,fn){
-  const p=jevLGet(pid);if(!p||!ME)return;
-  await jevLSave({...p,items:jevPItems(p).map(x=>x.id===itemId?fn(x):x)});render();
+  if(!jevLGet(pid)||!ME)return;const p=await jevFresh(pid);if(!p)return;
+  await jevLSave(jevPSetItems(p,jevPItems(p).map(x=>x.id===itemId?fn(x):x)));render();
 }
 
 function jevEditBudget(p){
@@ -409,14 +418,14 @@ function jevEditRide(p,r={}){
     onDelete:r.id?async()=>{const cur=jevLGet(p.id)||p;const riders={...(cur.riders||{})};delete riders[r.id];await jevLSave({...cur,rides:jevPRides(cur).filter(x=>x.id!==r.id),riders})}:null,delLabel:'Quitar carro'});
 }
 async function jevToggleSeat(pid,rid){
-  const p=jevLGet(pid);if(!p||!ME)return;const riders={...(p.riders||{})};
+  if(!jevLGet(pid)||!ME)return;const p=await jevFresh(pid);if(!p)return;const riders={...(p.riders||{})};
   const was=(riders[rid]||[]).includes(ME);for(const k of Object.keys(riders))riders[k]=(riders[k]||[]).filter(x=>x!==ME);
   const r=jevPRides(p).find(x=>x.id===rid);
   if(!was){if(r&&jevPRiders({...p,riders},rid).length>=(Number(r.seats)||0)){toast('Ese carro ya está lleno.');return}riders[rid]=[...(riders[rid]||[]),ME]}
   await jevLSave({...p,riders});render();
 }
 async function jevTogglePaid(pid,who){
-  const p=jevLGet(pid);if(!p||!jevMgr())return;const s=new Set(p.paid||[]);s.has(who)?s.delete(who):s.add(who);
+  if(!jevLGet(pid)||!jevMgr())return;const p=await jevFresh(pid);if(!p)return;const s=new Set(p.paid||[]);s.has(who)?s.delete(who):s.add(who);
   await jevLSave({...p,paid:[...s]});render();
 }
 function jevListText(p){
@@ -551,7 +560,7 @@ function vJevTu(){
       ${myIdeas.length?`<div class="jv-stack tight">${myIdeas.map(jevIdeaCard).join('')}</div>`:`<div class="empty" style="padding:18px"><p class="muted" style="margin:0">Todavía no has mandado ninguna.</p></div>`}</section>
     ${jevMyTasksPanel()}
     ${jevMyTurns()}
-    ${reqPanel()}${pwPanel()}
+    ${reqPanel()}${pwPanel()}${evHook('pushPanel')}
     <p class="small center" style="margin-top:18px"><button class="linkb" data-person="${esc(ME)}">Ver mi perfil</button> · <button class="linkb" data-mypw>Cambiar mi contraseña</button> · <button class="linkb" data-logout>Cerrar sesión</button></p>`;
 }
 
@@ -569,7 +578,7 @@ async function jevImportPhilly(){
     .sort((a,b)=>String(a.data.name).localeCompare(String(b.data.name),'es'));
   if(!list.length){toast('Ya están en JEV+ todas las personas de Philly.');return}
   openForm({title:'Traer de Philly',saveLabel:'Traer a JEV+',
-    intro:'<div class="info gold"><b>No hace falta escribirlos otra vez</b><span>Se copian nombre, correo, teléfono, cumpleaños y foto. Los títulos y equipos de JEV+ los pones tú. Seguirán entrando a Philly y también a JEV+.</span></div>',
+    intro:'<div class="info gold"><b>No hace falta escribirlos otra vez</b><span>Se copian nombre, correo, teléfono, cumpleaños y foto. Después, si alguien cambia su teléfono, correo o cumpleaños en un espacio, se cambia solo en el otro. Los títulos y equipos de JEV+ los pones tú. Seguirán entrando a Philly y también a JEV+.</span></div>',
     fields:[{id:'ids',label:'¿A quiénes traes?',type:'multi',value:[],options:list.map(r=>[r.id,r.data.name+(r.data.email?'':' (sin correo)')]),none:'No hay personas.'}],
     onSave:async v=>{
       const pick=list.filter(r=>(v.ids||[]).includes(r.id));if(!pick.length)return;
@@ -670,7 +679,9 @@ document.addEventListener('click',e=>{
 const JEV_POSITIONS=['Bienvenida','Alabanza','Oración','Dinámica','Mensaje','Sonido','Proyección','Fotos y redes'];
 const JEV_TPL_ITEMS=[['Bienvenida y apertura',5],['Alabanza',20],['Oración',5],['Dinámica',10],['Anuncios',5],['Mensaje',30],['Ministración',10],['Cierre y despedida',5]];
 const jevAsg=a=>(Array.isArray(a.assignments)?a.assignments:[]);
-const jevItems=a=>(Array.isArray(a.items)?a.items:[]);
+const jevItems=a=>(Array.isArray(a.items)?a.items:[]).filter(x=>x&&(x.kind==='item'||x.kind==='header'));
+/* Guarda el orden del culto sin perder la lista de lo que se necesita (que va en 'gear') */
+const jevSetPlan=(a,items)=>({...a,items,gear:jevPItems(a)});
 const jevAsgIcon=st=>st==='confirmado'?'✓':st==='declinado'?'✕':'?';
 const jevPlanMin=a=>jevItems(a).reduce((t,i)=>t+(i.kind==='header'?0:Number(i.minutes)||0),0);
 function jevPlanTimes(a){
@@ -736,20 +747,20 @@ function jevEditItem(a,it={},kind='item'){
   openForm({title:it.id?'Editar '+(k==='header'?'encabezado':'parte'):'Agregar '+(k==='header'?'encabezado':'parte'),saveLabel:'Guardar',fields,
     onSave:async v=>{const n={...row,title:v.title,...(k==='header'?{}:{minutes:Math.max(0,Number(v.minutes)||0),who:v.who,notes:v.notes})};
       const items=[...jevItems(a)],i=items.findIndex(x=>x.id===n.id);i>=0?items[i]=n:items.push(n);
-      await save('jevacts',{...a,items})},
-    onDelete:it.id?async()=>{await save('jevacts',{...a,items:jevItems(a).filter(x=>x.id!==it.id)})}:null,delLabel:'Quitar'})}
+      await save('jevacts',jevSetPlan(a,items))},
+    onDelete:it.id?async()=>{await save('jevacts',jevSetPlan(a,jevItems(a).filter(x=>x.id!==it.id)))}:null,delLabel:'Quitar'})}
 async function jevItemMove(id,itemId,d){
   const a=byId('jevacts',id);if(!a||!jevMgr())return;
   const items=[...jevItems(a)],i=items.findIndex(x=>x.id===itemId),j=i+d;
   if(i<0||j<0||j>=items.length)return;
   [items[i],items[j]]=[items[j],items[i]];
-  await save('jevacts',{...a,items});render()}
+  await save('jevacts',jevSetPlan(a,items));render()}
 async function jevItemTpl(id){
   const a=byId('jevacts',id);if(!a||!jevMgr())return;
   const have=new Set(jevItems(a).map(x=>norm(x.title)));
   const add=JEV_TPL_ITEMS.filter(([t])=>!have.has(norm(t))).map(([title,minutes])=>({id:uid(),kind:'item',title,minutes,who:'',notes:''}));
   if(!add.length){toast('Ya tienes todas las partes comunes.');return}
-  await save('jevacts',{...a,items:[...jevItems(a),...add]});render()}
+  await save('jevacts',jevSetPlan(a,[...jevItems(a),...add]));render()}
 function jevEditAsg(a,asgId){
   const cur=asgId&&jevAsg(a).find(x=>x.id===asgId),it=cur||{id:uid(),position:'',personId:'',status:'pendiente'};
   openForm({title:cur?'Editar asignación':'Programar voluntario',saveLabel:'Guardar',fields:[

@@ -1,11 +1,17 @@
 /* ===== Avisos en el teléfono (Web Push) =====
    - Cada teléfono activa sus avisos en Tú → “Avisos en este teléfono”. La suscripción se guarda en el servidor
      (tabla privada arca_private, por correo), nunca en arca_records.
-   - Arca avisa cuando: te programan en un servicio o te asignan una tarea (como el correo), un día antes de servir
-     (lo manda Vercel cada tarde) y con cada movimiento de la votación de comida.
+   - Philly: te programan en un servicio o te asignan una tarea, un día antes de servir, la votación de comida,
+     “¿Llegaste al culto?” y el dólar del fondo de la cena (los días 1 y 15).
+   - JEV+: te programan en un culto, te asignan una tarea o te encargan llevar algo, hay una actividad nueva,
+     un día antes de lo que vas a ir/servir/llevar, cumpleaños y “¿Llegaste al culto?”.
+   - Los diarios los manda Vercel Cron a las 6 p. m. Las preferencias son del teléfono y valen para los dos espacios.
    - El servidor arma los textos con lo guardado en Supabase; el teléfono solo dice qué cambió. */
-const PU_PREFS=[['asignaciones','Cuando te programan en un servicio o te asignan una tarea'],['recordatorios','Un día antes de servir y cuando una tarea vence mañana'],['comida','Votación de comida: quién votó, qué escogió cada quien y quién ganó']];
-const PU_DEF={asignaciones:true,recordatorios:true,comida:true};
+const PU_PREFS_BY={
+  philly:[['asignaciones','Cuando te programan en un servicio o te asignan una tarea'],['recordatorios','Un día antes de servir y cuando una tarea vence mañana'],['comida','Votación de comida: quién votó, qué escogió cada quien y quién ganó'],['asistencia','“¿Llegaste al culto?” si todavía no lo marcaste'],['fondo','El dólar del mes para la cena de servidores 2027']],
+  jev:[['asignaciones','Cuando te programan en un culto, te asignan una tarea o te encargan llevar algo'],['actividades','Cuando hay una actividad nueva'],['recordatorios','Un día antes de lo que vas, sirves o llevas, y los cumpleaños'],['asistencia','“¿Llegaste al culto?” si todavía no lo marcaste']]};
+const puPrefs=()=>PU_PREFS_BY[SPACE]||PU_PREFS_BY.philly;
+const PU_DEF={asignaciones:true,recordatorios:true,comida:true,actividades:true,asistencia:true,fondo:true};
 const puOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const puIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const puStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -40,16 +46,16 @@ async function puSetPref(k,v){PU.prefs={...PU.prefs,[k]:v};try{localStorage.setI
   const s=await puSub();if(s)puSave(s).then(()=>toast('Guardado.')).catch(e=>toast(e.message))}
 
 /* Panel en Tú */
-function pushPanel(){if(SPACE!=='philly'||!ME)return '';if(!PU.state){puRefresh();return ''}
+function pushPanel(){if(!ME)return '';if(!PU.state){puRefresh();return ''}
   const st=PU.state,b=PU.busy?' disabled':'';
   if(st==='on')return `<details class="tcard tfold pu-card" data-fold="avisos" ${foldAttr('avisos')}><summary><h2 class="th2">Avisos en este teléfono</h2><p class="small">✓ Activados</p></summary>
-    <div class="checks">${PU_PREFS.map(([k,l])=>`<label><input type="checkbox" data-pupref="${k}" ${PU.prefs[k]!==false?'checked':''}> ${esc(l)}</label>`).join('')}</div>
+    <div class="checks">${puPrefs().map(([k,l])=>`<label><input type="checkbox" data-pupref="${k}" ${PU.prefs[k]!==false?'checked':''}> ${esc(l)}</label>`).join('')}</div>
     <div class="pu-row" style="margin-top:12px"><button class="btn sm" data-pu="test"${b}>Mandar un aviso de prueba</button><button class="btn ghost sm" data-pu="off"${b}>Apagar en este teléfono</button></div></details>`;
   const body=st==='ios-install'?`<p class="small" style="margin:0">En iPhone los avisos solo llegan si Arca está en tu pantalla de inicio:</p>
       <ol class="pu-steps small"><li>Abre Arca en <b>Safari</b>.</li><li>Toca <b>Compartir</b> (el cuadro con la flecha).</li><li>Elige <b>Agregar a pantalla de inicio</b>.</li><li>Abre Arca desde ese ícono y vuelve aquí para activar los avisos.</li></ol>`
     :st==='denied'?`<p class="small" style="margin:0">Bloqueaste los avisos de Arca en este navegador. Para activarlos, abre la configuración del sitio (el candado junto a la dirección o Ajustes → Notificaciones) y permite las notificaciones de Arca.</p>`
     :st==='unsupported'?`<p class="small" style="margin:0">Este navegador no puede recibir avisos. Usa Chrome en Android o Safari en iPhone (con Arca en la pantalla de inicio).</p>`
-    :`<p class="small" style="margin:0 0 10px">Te llega un aviso cuando te programan, un día antes de servir y con la votación de comida.</p><button class="btn primary" data-pu="on"${b}>${PU.busy?'Activando…':'Activar avisos'}</button>`;
+    :`<p class="small" style="margin:0 0 10px">${SPACE==='jev'?'Te llega un aviso cuando te programan o te encargan algo, cuando hay actividad nueva, un día antes y en los cumpleaños.':'Te llega un aviso cuando te programan, un día antes de servir y con la votación de comida.'}</p><button class="btn primary" data-pu="on"${b}>${PU.busy?'Activando…':'Activar avisos'}</button>`;
   return `<section class="tcard pu-card"><h2 class="th2">🔔 Avisos en este teléfono</h2>${body}</section>`}
 
 /* Enviar (el servidor revisa permisos y arma el texto) */
@@ -58,14 +64,27 @@ function arcaPush(payload){if(typeof mode!=='undefined'&&mode!=='live')return;
 window.arcaPush=arcaPush;
 
 /* Después de guardar: ¿a quién le acaban de asignar algo? */
-window.arcaAfterSave=(col,before,rec)=>{if(SPACE!=='philly'||!rec)return;
-  if(col==='services'){const a=fillLineup(rec),b=before?fillLineup(before):null;if(a.cancelled||(a.date||'')<TODAY)return;
+window.arcaAfterSave=(col,before,rec)=>{if(!rec)return;
+  if(SPACE==='jev'){puJevAfterSave(col,before,rec);if(col!=='tasks')return}
+  if(col==='services'&&SPACE==='philly'){const a=fillLineup(rec),b=before?fillLineup(before):null;if(a.cancelled||(a.date||'')<TODAY)return;
     const had=new Set(((b&&b.assignments)||[]).filter(x=>x.personId).map(x=>x.personId+'|'+norm(x.position)));
     const ids=[...new Set((a.assignments||[]).filter(x=>x.personId&&!x.always&&x.personId!==ME&&x.status!=='declinado'&&!had.has(x.personId+'|'+norm(x.position))).map(x=>x.personId))];
     if(ids.length)arcaPush({kind:'assigned',collection:'services',id:rec.id,personIds:ids});return}
   if(col==='tasks'){if(rec.status==='done')return;const was=new Set(before?tAss(before):[]);
     const ids=tAss(rec).filter(x=>!was.has(x)&&x!==ME);if(ids.length)arcaPush({kind:'assigned',collection:'tasks',id:rec.id,personIds:ids})}
 };
+
+/* JEV+: nuevas asignaciones del plan del culto, actividad nueva y encargos de “Lo que se necesita” */
+function puJevAfterSave(col,before,rec){
+  if(col==='jevacts'){
+    if(!before&&rec.date>=TODAY)arcaPush({kind:'jev',event:'newact',id:rec.id});
+    const had=new Set(((before&&before.assignments)||[]).filter(x=>x.personId).map(x=>x.personId+'|'+norm(x.position)));
+    const ids=[...new Set((rec.assignments||[]).filter(x=>x.personId&&x.personId!==ME&&x.status!=='declinado'&&!had.has(x.personId+'|'+norm(x.position))).map(x=>x.personId))];
+    if(ids.length&&(rec.date||'')>=TODAY)arcaPush({kind:'assigned',collection:'jevacts',id:rec.id,personIds:ids})}
+  if(col==='jevacts'||col==='jevprops'){let gear=x=>[];try{gear=x=>x?jevPItems(x):[]}catch(_){}
+    const was=new Map(gear(before).map(it=>[it.id,it.who||'']));
+    const itemIds=gear(rec).filter(it=>it.who&&it.who!==ME&&was.get(it.id)!==it.who).map(it=>it.id);
+    if(itemIds.length)arcaPush({kind:'jev',event:'encargo',collection:col,id:rec.id,itemIds})}}
 
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-pu]');if(!t)return;
   if(t.dataset.pu==='on')return puEnable();
@@ -85,7 +104,9 @@ async function puTest(){try{const g=await navigator.serviceWorker.getRegistratio
     fields:[{id:'d',label:'Diagnóstico',type:'textarea',value:info}],onSave:async()=>{try{await navigator.clipboard.writeText(info);toast('Copiado.')}catch(_){toast('Selecciona el texto y cópialo.')}}})}
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pupref)puSetPref(t.dataset.pupref,t.checked)});
 /* Al tocar un aviso con Arca abierta: ir a la pantalla del aviso */
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const r=e.data&&e.data.arcaRoute;if(!r)return;
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',async e=>{const r=e.data&&e.data.arcaRoute;if(!r)return;
+  const sp=e.data.space||'philly';
+  if(sp!==SPACE&&typeof SPACES!=='undefined'&&SPACES.includes(sp)){try{await switchSpace(sp)}catch(_){}}
   if(e.data.comidaId)ui.comidaId=e.data.comidaId;try{go(r)}catch(_){}});
 /* Que el teléfono use siempre el sw.js más nuevo (el viejo no sabía mostrar avisos) */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.getRegistration('/').then(g=>g&&g.update()).catch(()=>{}));
