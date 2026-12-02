@@ -76,8 +76,8 @@ function ventaBanner(){if(!ME)return '';return vtActives().map(s=>{
       <b class="vt-b-t">${esc(s.title||vtName(s.joint))}</b><span class="vt-b-s">${esc(sub)}</span></span>
     <span class="vt-b-cta">${mine.length?'Ver':'Yo traigo'}</span></button>`}).join('')}
 /* Para los líderes, cuando no hay venta activa de su ministerio */
-function ventaSeed(){if(!vtMgr()||vtActives().some(s=>!s.joint))return '';
-  return `<p class="small center vt-seed"><button class="linkb" data-vtx="new">🛍️ Organizar una venta</button></p>`}
+function ventaSeed(){if(!vtMgr())return '';
+  return `<button type="button" class="vt-seed" data-vtx="new"><span class="vt-seed-ic" aria-hidden="true">🛍️</span><span class="vt-seed-tx"><b>Organizar una venta</b><span>De ${esc(vtSpName(SPACE))} o de los dos ministerios. Este botón solo lo ven los líderes.</span></span><span class="vt-seed-go" aria-hidden="true">+</span></button>`}
 
 /* ---------- Página ---------- */
 function vVenta(){
@@ -91,7 +91,7 @@ function vVenta(){
   const head=`${back}<div class="vt-h ${s.active?'on':''} ${s.joint?'joint':''}"><span class="vt-h-tag">${s.joint?'Philly y JEV+ · ':''}${s.active?'Venta activa':'Venta terminada'}</span><h1 class="vt-title">${esc(s.title||vtName(s.joint))}</h1>
     ${vtWhen(s)?`<p class="muted">${esc(vtWhen(s))}</p>`:''}${s.note?`<p class="vt-note">${esc(s.note)}</p>`:''}
     ${items.length?`<div class="vt-prog" aria-label="${totalHave} de ${totalNeed} cubiertos"><i style="width:${totalNeed?Math.round(totalHave/totalNeed*100):0}%"></i></div><p class="small" style="margin:4px 0 0">${miss.length?`Faltan ${miss.length} de ${items.length} cosas`:'✓ Todo está cubierto'} · ${totalHave}/${totalNeed}</p>`:''}
-    <div class="row vt-tools">${mgr?`<button class="btn sm" data-vtx="edit">Editar</button><button class="btn sm" data-vtx="additems">+ Agregar cosas</button>${s.active?'<button class="btn ghost sm" data-vtx="stop">Terminar venta</button>':'<button class="btn primary sm" data-vtx="start">Activar otra vez</button>'}`:''}${items.length?'<button class="btn ghost sm" data-vtx="copy">Copiar para WhatsApp</button>':''}</div></div>`;
+    <div class="row vt-tools">${mgr?`<button class="btn sm primary" data-vtx="new">+ Nueva venta</button><button class="btn sm" data-vtx="edit">Editar</button><button class="btn sm" data-vtx="additems">+ Agregar cosas</button>${s.active?'<button class="btn ghost sm" data-vtx="stop">Terminar venta</button>':'<button class="btn primary sm" data-vtx="start">Activar otra vez</button>'}`:''}${items.length?'<button class="btn ghost sm" data-vtx="copy">Copiar para WhatsApp</button>':''}</div></div>`;
   const minePanel=mine.length?`<section class="panel vt-mine"><div class="panel-h"><h2>Lo que tú traes</h2></div><ul class="list">${mine.map(({it,p})=>`<li><span class="grow"><b>${esc(it.name)}</b>${Number(p.qty)>1?` <span class="muted">× ${esc(p.qty)}</span>`:''}${it.note?`<br><span class="small muted">${esc(it.note)}</span>`:''}</span>${p.got?'<span class="vt-got">✓ Recibido</span>':''}</li>`).join('')}</ul></section>`:'';
   const row=it=>{const need=vtNeed(it),have=vtHave(it),pl=vtPledges(it).sort((a,b)=>vtPName(a).localeCompare(vtPName(b))),me=vtMine(it),full=have>=need,mineQty=me?Number(me.qty)||0:0;
     return `<li class="vt-it ${full?'full':''}">
