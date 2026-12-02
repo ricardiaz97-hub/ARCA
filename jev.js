@@ -542,7 +542,7 @@ function vJevInicio(){
   const props=jevPropsAll().filter(jevPropOpen).sort((x,y)=>jevPropVotes(y).length-jevPropVotes(x).length).slice(0,3);
   const propPanel=`<section class="panel"><div class="panel-h"><h2>Propuestas más votadas</h2><button class="btn ghost sm" data-jev="gotoprops">Ver todas</button></div>
     ${props.length?`<div class="jv-stack tight">${props.map(p=>jevPropCard(p,{top:jevPropTop()})).join('')}</div>`:`<div class="empty" style="padding:18px"><p class="muted" style="margin:0 0 10px">¿Qué te gustaría que hiciéramos?</p>${ME?'<button class="btn primary" data-jev="newprop">Proponer algo</button>':''}</div>`}</section>`;
-  return head+evHook('ventaBanner')+jevBdayBanner()+hero+stats+evHook('cuBanner')+`<div class="grid2"><div class="stack">${ideaPanel}</div><div class="stack">${propPanel}${actPanel}${birthdays}</div></div>`;
+  return head+evHook('ventaBanner')+evHook('ventaSeed')+jevBdayBanner()+hero+stats+evHook('cuBanner')+`<div class="grid2"><div class="stack">${ideaPanel}</div><div class="stack">${propPanel}${actPanel}${birthdays}</div></div>`;
 }
 
 /* ---------- Tú ---------- */
@@ -553,7 +553,7 @@ function vJevTu(){
   const mine=jevUpcoming().filter(a=>(a.crew||[]).includes(ME)||(a.going||[]).includes(ME));
   const myIdeas=jevIdeasAll().filter(i=>i.authorId===ME).sort((x,y)=>String(y.createdAt||'').localeCompare(String(x.createdAt||'')));
   return `<div class="head"><div class="jv-me-top"><label class="jv-myph" title="Cambiar mi foto de JEV+">${p.photo?`<img src="${assetUrl(p.photo)}" alt="Tu foto">`:`<span class="bg${colorOf(p.id)}">${esc(initials(p.name))}</span>`}<i aria-hidden="true">Cambiar</i><input type="file" id="jvPhoto" accept="image/png,image/jpeg,image/webp" hidden></label><div><span class="gr" aria-hidden="true">ΝΕΑΝΙΣΚΟΙ</span><h1>Hola, ${esc(jevFirst(ME))}</h1><p>Lo tuyo en JEV+. Tu foto aquí puede ser distinta a la de Philly.</p></div></div><div class="row"><button class="btn primary" data-jev="newidea">Mandar una idea</button></div></div>
-    ${evHook('ventaBanner')}${evHook('asBanner')}${evHook('ventaSeed')}
+    ${evHook('ventaBanner')}${evHook('ventaSeed')}${evHook('asBanner')}
     <section class="panel"><div class="panel-h"><h2>Mis próximas actividades</h2></div>
       ${mine.length?`<div class="jv-stack tight">${mine.slice(0,5).map(a=>jevActCard(a)).join('')}</div>`:`<div class="empty" style="padding:18px"><p class="muted" style="margin:0">Nada por ahora. Mira las <a href="#actividades" data-go="actividades">actividades</a> y toca “Voy a ir”.</p></div>`}</section>
     <section class="panel"><div class="panel-h"><h2>Mis ideas de videos</h2></div>

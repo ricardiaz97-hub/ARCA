@@ -17,7 +17,16 @@
 .vt-b-cta{flex:none;font-size:.8rem;font-weight:900;padding:7px 11px;background:var(--acc);color:#120A06;white-space:nowrap;box-shadow:0 0 14px var(--acc-glow)}
 @media (max-width:560px){.vt-b{flex-wrap:wrap}.vt-b-cta{order:3;margin-left:44px}}
 @media (prefers-reduced-motion:reduce){.vt-b,.vt-b-shine{animation:none}}
-.vt-seed{margin:0 0 14px}
+/* Para los líderes: organizar una venta (en Inicio y en Tú) */
+.vt-seed{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 16px;padding:12px 14px;border:0;cursor:pointer;text-align:left;font:inherit;color:var(--fg);
+  background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1.5px var(--accent-line);border:1.5px dashed transparent;transition:transform .18s cubic-bezier(.23,1,.32,1)}
+.vt-seed:active{transform:scale(.985)}
+@media (hover:hover) and (pointer:fine){.vt-seed:hover{background:rgba(255,255,255,.07)}}
+.vt-seed-ic{font-size:1.5rem;flex:none}
+.vt-seed-tx{flex:1;min-width:0;display:grid;gap:2px}
+.vt-seed-tx b{font-family:var(--f-display,inherit);letter-spacing:.04em}
+.vt-seed-tx span{font-size:.8rem;color:var(--muted)}
+.vt-seed-go{flex:none;display:grid;place-items:center;width:30px;height:30px;font-size:1.3rem;font-weight:800;background:var(--acc);color:#120A06}
 
 .vt-h{display:block;margin:6px 0 16px;min-width:0}
 .vt-h-tag{font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc-hi)}
