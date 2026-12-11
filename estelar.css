@@ -7,7 +7,7 @@
 
 /* ---------- 1. Colores (un solo look oscuro, gane lo que gane el sistema) ---------- */
 :root:not(#estelar){
-  --acc:#FF7A1A; --acc-hi:#FFB27A; --acc-deep:#E85D04; --acc-glow:rgba(232,93,4,.6);
+  --acc:#FF7A1A; --acc-hi:#FFB27A; --acc-deep:#E85D04; --acc-glow:rgba(232,93,4,.32);
   --glass:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 45%,rgba(255,255,255,.07));
   --glass-line:rgba(245,238,230,.30); --glass-hi:rgba(255,255,255,.45);
   --cut:16px;
@@ -29,8 +29,8 @@
 /* Los colores que dependen del acento se calculan en <body>, para que cambien con la pestaña */
 body{--primary:var(--acc);--gold:var(--acc);--accent:var(--acc-hi);--accent-soft:color-mix(in srgb,var(--acc) 16%,transparent);--accent-line:color-mix(in srgb,var(--acc) 50%,transparent)}
 /* Pestañas invitadas */
-body[data-route="alabanzas"]{--acc:#FFD21F;--acc-hi:#FFE680;--acc-deep:#E8B800;--acc-glow:rgba(255,210,31,.5)}
-body[data-route="devocionales"]{--acc:#A35BFF;--acc-hi:#CFA8FF;--acc-deep:#8A3CF0;--acc-glow:rgba(163,91,255,.6)}
+body[data-route="alabanzas"]{--acc:#FFD21F;--acc-hi:#FFE680;--acc-deep:#E8B800;--acc-glow:rgba(255,210,31,.26)}
+body[data-route="devocionales"]{--acc:#A35BFF;--acc-hi:#CFA8FF;--acc-deep:#8A3CF0;--acc-glow:rgba(163,91,255,.32)}
 
 html{background:#080606}
 body{background:transparent;color:var(--fg)}
@@ -41,8 +41,8 @@ body::before{display:none} /* el grano viejo de papel */
 .sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
   background:
     radial-gradient(55% 35% at 85% 6%,var(--acc-glow),transparent 70%),
-    radial-gradient(60% 40% at 0% 55%,color-mix(in srgb,var(--acc) 26%,transparent),transparent 72%),
-    radial-gradient(70% 40% at 60% 105%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 70%),
+    radial-gradient(60% 40% at 0% 55%,color-mix(in srgb,var(--acc) 13%,transparent),transparent 72%),
+    radial-gradient(70% 40% at 60% 105%,color-mix(in srgb,var(--acc) 9%,transparent),transparent 70%),
     linear-gradient(180deg,#120C0A,#050404);
   transition:background 0.6s ease}
 .sky .stars{position:absolute;inset:0;background-image:
@@ -595,3 +595,30 @@ html.lite .evb-st>*,html.lite .evcd li{backdrop-filter:none;-webkit-backdrop-fil
 .ms-i:active{transform:scale(.97)}
 @media (max-width:760px){.rail .nv-x{display:none}.rail .nav-more{display:flex}}
 @media (prefers-reduced-motion:reduce){.ms-card{animation:none}}
+
+/* =====================================================================
+   26. Estelar en calma: menos brillo y nada se mueve sin razón
+   ===================================================================== */
+/* Cielo quieto: estrellas fijas y más tenues, anillo sin girar */
+.sky .stars{animation:none;opacity:.55}
+.sky .ring{animation:none;opacity:.5}
+.sky .grain{opacity:.08}
+/* El rombo de "próximo turno" ya no parpadea */
+.when::before{animation:none;box-shadow:0 0 6px var(--acc-glow)}
+/* Rayos del aviso de evento: quietos */
+.evb-rays{animation:none;opacity:.14}
+.evb-ring{box-shadow:0 0 24px rgba(232,93,4,.25),inset 0 0 18px rgba(232,93,4,.18)}
+.evb-logo{filter:drop-shadow(0 0 14px rgba(232,93,4,.4))}
+/* Brillos más cortos en botones, menú y fotos */
+.btn.primary,.tb.ok,.soc-inv,.tbig,.upd-a.fin{box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),0 0 12px -2px var(--acc-glow)}
+.nav[aria-current="page"]::before{box-shadow:0 0 6px var(--acc-glow)}
+.nav[aria-current="page"] svg{filter:none}
+.meph{filter:drop-shadow(0 0 8px var(--acc-glow))}
+.tsel-b.on{box-shadow:0 0 12px -2px var(--acc-glow)}
+/* Entrada de la pestaña Tú: rápida, sin desenfoque */
+@keyframes est-in{from{opacity:0;transform:translateY(6px)}}
+.turno>*{animation:est-in 220ms var(--ease-out,cubic-bezier(.23,1,.32,1)) both}
+.turno>*:nth-child(2){animation-delay:40ms}.turno>*:nth-child(3){animation-delay:80ms}.turno>*:nth-child(4){animation-delay:120ms}.turno>*:nth-child(n+5){animation-delay:160ms}
+/* Destellos: nacen pequeños, no de la nada */
+@keyframes est-spark{from{transform:scale(.5) rotate(-45deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.turno>*,.sparks i.on{animation:none!important}}

@@ -21,7 +21,7 @@
 
 /* ---------- Tema verde neón y azul ---------- */
 :root[data-space="jev"]:not(#estelar){
-  --acc:#39FF88; --acc-hi:#A6FFCB; --acc-deep:#00D96B; --acc-glow:rgba(57,255,136,.5);
+  --acc:#39FF88; --acc-hi:#A6FFCB; --acc-deep:#00D96B; --acc-glow:rgba(57,255,136,.26);
   --blue:#2F7BFF; --blue-hi:#8DB6FF; --blue-glow:rgba(47,123,255,.55);
   --bg:#04070F;
   --line:rgba(190,215,255,.14); --line-strong:rgba(190,215,255,.30);
@@ -33,7 +33,7 @@
   --c0:#6FA5FF; --c1:#39FF88; --c2:#B79BFF; --c3:#5CE1FF; --c4:#FF8FB1; --c5:#D4F56A;
 }
 /* en JEV+ todas las pestañas conservan el verde (Alabanzas y Devocionales no cambian de color) */
-body[data-space="jev"],body[data-space="jev"][data-route]{--acc:#39FF88;--acc-hi:#A6FFCB;--acc-deep:#00D96B;--acc-glow:rgba(57,255,136,.5)}
+body[data-space="jev"],body[data-space="jev"][data-route]{--acc:#39FF88;--acc-hi:#A6FFCB;--acc-deep:#00D96B;--acc-glow:rgba(57,255,136,.26)}
 html[data-space="jev"]{background:#04070F}
 html[data-space="jev"] ::selection{background:var(--acc);color:#04120A}
 
