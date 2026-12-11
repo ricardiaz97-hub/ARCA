@@ -2279,7 +2279,11 @@ function vTurno(){
   const isBd=bdayMD(me)===TODAY.slice(5);
   const head=(isBd?`<section class="hbd" style="margin-bottom:16px"><div class="hbd-t"><span class="spark"></span><div><h2>¡Feliz cumpleaños, ${esc(first)}!</h2><p>Todo el equipo de Philly celebra tu vida hoy. Que Dios te bendiga.</p></div></div></section>`:'')+`<div class="turno-top"><div class="me-top">${me.photo?`<img class="meph" src="${assetUrl(me.photo)}" alt="">`:`<span class="meph bg${colorOf(me.id)}" aria-hidden="true">${esc(initials(me.name))}</span>`}<div><span class="gr" aria-hidden="true">ΕΙΡΗΝΗ ΥΜΙΝ</span><h1>Hola, ${esc(first)}</h1></div></div><button class="linkb" data-me="">No soy ${esc(first)}</button></div>`;
   const mgr=MANAGERS.includes(me.id)?`<div class="tmgr"><button class="btn" data-act="newTask">Nueva tarea</button><button class="btn primary" data-act="newService">Nuevo servicio</button></div>`:'';
-  if(!mine.length)return `<div class="turno">${head}${evHook('ventaBanner')+evHook('ventaSeed')+evHook('fundPanel')+evHook('evBanner',true)+evHook('foodBanner',true)+evHook('asBanner')}${mgr}<section class="tcard"><p class="big" style="margin:0">No tienes turnos programados por ahora.</p><p class="small">Cuando te programen, aparecerá aquí.</p></section>${devoPanel()}${myTasksPanel()}${reviewPanel()}${keysPanel()}${reqPanel()}${pwPanel()}${(SUPERVISORS.includes(ME)||PH_ADMIN())?superPanel():''}${evHook('pushPanel')}${helpLine()}</div>`;
+  const avisos=avisosRow([evHook('ventaBanner'),evHook('ventaSeed'),evHook('fundPanel'),evHook('evBanner',true),evHook('foodBanner',true),evHook('asBanner')]);
+  const guest=CANWRITE===false&&mode==='live'?`<div class="info warn" role="alert" style="margin-bottom:14px"><b>Estás viendo Arca como invitado.</b> Puedes ver todo, pero no confirmar. Suele pasar al abrir el link desde WhatsApp o Gmail: ábrelo en Safari o Chrome con tu sesión de Arca iniciada (o desde la app de Arca), con el correo de tu cuenta de Arca.</div>`:'';
+  const leadGrp=()=>tGroup('Para líderes',mgr+reviewPanel()+((SUPERVISORS.includes(ME)||PH_ADMIN())?superPanel():'')+reqPanel()+keysPanel()+pwPanel());
+  const setGrp=()=>tGroup('Ajustes',evHook('pushPanel')+ajustesPanel());
+  if(!mine.length)return `<div class="turno">${head}${avisos}${guest}${tGroup('Lo tuyo',`<section class="tcard"><p class="big" style="margin:0">No tienes turnos programados por ahora.</p><p class="small">Cuando te programen, aparecerá aquí.</p></section>${myTasksPanel()}${devoPanel()}`)}${leadGrp()}${setGrp()}</div>`;
   let si=mine.findIndex(y=>y.id===ui.turnoSel);if(si<0)si=0;
   const x=mine[si],a=(x.assignments||[]).find(a=>a.personId===ME),lead=(x.assignments||[]).some(v=>v.personId===ME&&isLead(v)),myA=(x.assignments||[]).filter(v=>v.personId===ME),out=myA.every(v=>v.status==='declinado'),pend=!out&&myA.some(v=>v.status!=='confirmado'&&v.status!=='declinado');
   const others=(x.assignments||[]).filter(v=>v.personId&&v.personId!==ME&&v.status!=='declinado').sort((p,q)=>isLead(q)-isLead(p));
@@ -2303,10 +2307,15 @@ function vTurno(){
   const stBadge=out?'<b class="tsb no">No vas</b>':pend?'<b class="tsb pend">Falta confirmar</b>':'<b class="tsb ok">✓ Confirmado</b>';
   const svcFold=`<details class="tcard tfold tsvc" data-fold="servicio" ${foldAttr('servicio')}><summary><h2 class="th2">${mine.length>1?'Tus servicios':'Tu servicio'}</h2><p class="small">${esc(whenText(x.date))} · ${esc(LDOW[dX.getDay()])} ${dX.getDate()} · ${esc(ampm(x.time))} · ${esc(x.title)} ${stBadge}</p></summary>${chooser}${ui.saveFail===x.id?`<div class="info warn" role="alert" style="margin-bottom:14px"><b>Tu respuesta no se guardó.</b> ${LASTERR==='invalid_argument'||CANWRITE===false?'Arca te está dejando solo ver. Casi siempre es porque abriste el link desde WhatsApp o Gmail (sin tu sesión) o con otra cuenta: ábrelo en Safari o Chrome, o en la app de Arca, con el correo de tu cuenta de Arca.':'Revisa tu internet y vuelve a intentarlo.'} <span class="small">(código: ${esc(LASTERR||'-')})</span></div>`:''}${card}</details>`;
   const next=mine.filter((y,i)=>i!==si).slice(0,6);
-  const sup=(SUPERVISORS.includes(ME)||PH_ADMIN())?superPanel():'';
   const later=next.length?`<details class="tcard tfold" data-fold="fechas" ${foldAttr('fechas')}><summary><h2 class="th2">Tus próximas fechas</h2><p class="small">${next.length} ${next.length===1?'fecha':'fechas'}</p></summary><ul class="tnext">${next.map(y=>{const b=(y.assignments||[]).find(a=>a.personId===ME);return `<li><button class="linkb tnext-open" data-tsel="${y.id}"><b>${esc(LDOW[parse(y.date).getDay()].replace(/^./,c=>c.toUpperCase()))} ${parse(y.date).getDate()} de ${esc(parse(y.date).toLocaleDateString('es',{month:'long'}))}</b> · ver</button><span>${esc(ampm(y.time))} · ${esc(y.title)}${isLead(b)?' · <strong>diriges</strong>':''}${b.status==='declinado'?' · no vas':b.status!=='confirmado'?' · <em class="pendq">sin confirmar</em>':''}</span>${b.status!=='confirmado'&&b.status!=='declinado'?`<span class="tbtns" style="margin:6px 0 0"><button class="tb sm ok" data-can="${y.id}">Confirmo</button><button class="tb sm warn" data-cant="${y.id}">No puedo</button></span>`:''}</li>`}).join('')}</ul></details>`:'';
-  return `<div class="turno">${head}${evHook('ventaBanner')+evHook('ventaSeed')+evHook('fundPanel')+evHook('evBanner',true)+evHook('foodBanner',true)+evHook('asBanner')}${CANWRITE===false&&mode==='live'?`<div class="info warn" role="alert" style="margin-bottom:14px"><b>Estás viendo Arca como invitado.</b> Puedes ver todo, pero no confirmar. Suele pasar al abrir el link desde WhatsApp o Gmail: ábrelo en Safari o Chrome con tu sesión de Arca iniciada (o desde la app de Arca), con el correo de tu cuenta de Arca.</div>`:''}${mgr}${svcFold}${devoPanel()}${myTasksPanel()}${reviewPanel()}${keysPanel()}${reqPanel()}${pwPanel()}${sup}${later}${evHook('pushPanel')}${helpLine()}</div>`}
+  return `<div class="turno">${head}${avisos}${guest}${tGroup('Lo tuyo',svcFold+later+myTasksPanel()+devoPanel())}${leadGrp()}${setGrp()}</div>`}
 function helpLine(){const lite=document.documentElement.classList.contains('lite');return `<p class="small center"><button class="linkb" data-lite aria-pressed="${lite}">Modo ligero: ${lite?'encendido':'apagado'}</button> · <button class="linkb" data-tourstart>¿Cómo se usa Arca?</button> · <button class="linkb" data-go="inicio">Ir a la app completa</button> · <button class="linkb" data-mypw>Cambiar mi contraseña</button> · <button class="linkb" data-logout>Cerrar sesión</button></p>`}
+/* Orden de Tú e Inicio: avisos en una fila deslizable y grupos con título (nada se quita, solo se ordena) */
+function avisosRow(parts){const L=parts.filter(h=>h&&String(h).trim());if(!L.length)return '';if(L.length===1)return L[0];
+  return `<section class="avisos" aria-label="Avisos"><div class="avisos-h"><h2 class="tgrp">Avisos</h2><span class="small">${L.length} · desliza para ver todos</span></div><div class="avisos-row">${L.map(h=>`<div class="aviso">${h}</div>`).join('')}</div></section>`}
+function tGroup(t,html){return html&&String(html).trim()?`<section class="tgroup"><h2 class="tgrp">${esc(t)}</h2>${html}</section>`:''}
+function ajustesPanel(){const lite=document.documentElement.classList.contains('lite');
+  return `<section class="tcard aj"><button class="aj-b" data-lite aria-pressed="${lite}"><span>Modo ligero</span><b>${lite?'Encendido':'Apagado'}</b></button><button class="aj-b" data-tourstart><span>¿Cómo se usa Arca? Ver el tour</span><b aria-hidden="true">›</b></button><button class="aj-b" data-go="inicio"><span>Ir a la app completa</span><b aria-hidden="true">›</b></button><button class="aj-b" data-mypw><span>Cambiar mi contraseña</span><b aria-hidden="true">›</b></button><button class="aj-b" data-logout><span>Cerrar sesión</span><b aria-hidden="true">›</b></button></section>`}
 async function setMyStatus(sid,st){const svc=svcLookup(sid);if(!svc)return;
   const list=(svc.assignments||[]).map(a=>a.personId===ME?{...a,status:st}:a);
   const ok=await save('services',{...svc,assignments:list});ui.saveFail=ok?'':sid;if(ok&&st==='confirmado')estBurst();if(ok)toast(st==='declinado'?'Listo. Quedó marcado que no puedes ir.':'Listo. Quedaste confirmado.');render()}
@@ -2517,7 +2526,7 @@ const TOUR_STEPS=[
  {v:1,t:'nav:calendario',h:'Calendario',b:'Todos los cultos y eventos del mes en un solo lugar.'},
  {v:1,t:'nav:tareas',h:'Tareas',b:'Los proyectos del ministerio. Si tienes una tarea, das tus actualizaciones desde Tú → Tus tareas.'},
  {v:2,t:'nav:devocionales',h:'Devocionales',b:'Cada semana el ministerio sube un devocional corto en video. Míralo aquí, deja tu comentario y ve quién más ya lo vio.'},
- {v:1,t:null,h:'¡Listo!',b:'Puedes repetir este tour cuando quieras desde Inicio → “¿Cómo se usa Arca?”. ¡Dios te bendiga!'}];
+ {v:1,t:null,h:'¡Listo!',b:'Puedes repetir este tour cuando quieras desde Tú → Ajustes → “¿Cómo se usa Arca?”. ¡Dios te bendiga!'}];
 let TOUR=null;
 const tourSeenV=()=>{const p=ME&&byId('people',ME);let l=0;try{l=Number(localStorage.getItem('arca.tourV.'+(ME||'x'))||0)}catch(_){}return Math.max(Number(p&&p.tourV)||0,l)};
 function startTour(onlyNew){const from=onlyNew?tourSeenV():0;const steps=TOUR_STEPS.filter(s=>s.v>from);if(!steps.length)return;
@@ -2525,7 +2534,7 @@ function startTour(onlyNew){const from=onlyNew?tourSeenV():0;const steps=TOUR_ST
 async function endTour(){if(!TOUR)return;TOUR=null;const r=document.getElementById('tourRoot');if(r)r.innerHTML='';window.removeEventListener('resize',drawTour);
   try{localStorage.setItem('arca.tourV.'+(ME||'x'),String(TOUR_VERSION));localStorage.setItem('arca.tourHint','1')}catch(_){}
   const p=ME&&byId('people',ME);if(p&&(Number(p.tourV)||0)<TOUR_VERSION)await save('people',{...p,tourV:TOUR_VERSION});render()}
-function tourTarget(t){if(!t)return null;if(t.startsWith('nav:')){const k=t.slice(4);const els=[...document.querySelectorAll(`#navItems [data-go="${k}"]`)].filter(e=>e.offsetParent!==null);return els[0]||null}
+function tourTarget(t){if(!t)return null;if(t.startsWith('nav:')){const k=t.slice(4);const els=[...document.querySelectorAll(`#navItems [data-go="${k}"]`)].filter(e=>e.offsetParent!==null);const mo=document.querySelector('#navItems .nav-more');return els[0]||(mo&&mo.offsetParent!==null?mo:null)}
   const e=document.querySelector(t);return e&&e.offsetParent!==null?e:null}
 function drawTour(){if(!TOUR)return;const st=TOUR.steps[TOUR.i];
   if(st.route&&ui.route!==st.route){ui.route=st.route;render()}
@@ -2599,11 +2608,25 @@ function noConn(){return `<section class="panel noconn" role="alert">
 function renderNav(){if(mode!=='live'||!ME_USER)return;
   const mp=ME&&byId('people',ME);
   const al=myAlerts();const badge=al.total?`<span class="nbadge" aria-label="${esc(alertTitle(al))}">${al.total>9?'9+':al.total}</span>`:'';
-  $('#navItems').innerHTML=spaceSwitcher()+navList().map(([k,l])=>`<button class="nav" data-go="${k}" ${ui.route===k?'aria-current="page"':''} ${k==='turno'&&al.total?`title="${esc(alertTitle(al))}"`:''}>${k==='turno'&&mp&&mp.photo?`<img class="navph" src="${assetUrl(mp.photo)}" alt="">`:svg(k)}<span>${l}</span>${k==='turno'?badge:''}</button>`).join('');
+  const NL=navList(),moreL=NL.slice(4),moreOn=moreL.some(([k])=>k===ui.route);
+  $('#navItems').innerHTML=spaceSwitcher()+NL.map(([k,l],i)=>`<button class="nav${i>=4?' nv-x':''}" data-go="${k}" ${ui.route===k?'aria-current="page"':''} ${k==='turno'&&al.total?`title="${esc(alertTitle(al))}"`:''}>${k==='turno'&&mp&&mp.photo?`<img class="navph" src="${assetUrl(mp.photo)}" alt="">`:svg(k)}<span>${l}</span>${k==='turno'?badge:''}</button>`).join('')
+    +(moreL.length?`<button class="nav nav-more" data-more aria-haspopup="true" aria-expanded="false" ${moreOn?'aria-current="page"':''}>${MORE_SVG}<span>Más</span></button>`:'');
+  moreSheetFill(moreL);
   {const mb=document.querySelector('.mbar');if(mb){mb.querySelectorAll('.spsw').forEach(x=>x.remove());const h=spaceSwitcher();if(h)mb.insertAdjacentHTML('beforeend',h)}}
   railScroll();
   const mt=document.querySelector('.mbar .mt');if(mt){const b0=mt.querySelector('.nbadge');if(b0)b0.remove();if(al.total)mt.insertAdjacentHTML('beforeend',badge)}
 }
+/* Menú del celular: 4 pestañas + "Más", que abre todas las demás en una hoja */
+const MORE_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>';
+function moreSheetFill(L){let sh=document.getElementById('moreSheet');
+  if(!sh){sh=document.createElement('div');sh.id='moreSheet';sh.className='moresheet';sh.hidden=true;document.body.appendChild(sh)}
+  sh.innerHTML=`<div class="ms-back" data-moreclose></div><div class="ms-card" role="dialog" aria-modal="true" aria-label="Más secciones"><div class="ms-h"><b>Más</b><button class="icon-btn" data-moreclose aria-label="Cerrar">✕</button></div><div class="ms-g">${L.map(([k,l])=>`<button class="ms-i" data-go="${k}" ${ui.route===k?'aria-current="page"':''}>${svg(k)}<span>${esc(l)}</span></button>`).join('')}</div></div>`}
+function moreSheet(open){const sh=document.getElementById('moreSheet');if(!sh)return;sh.hidden=!open;document.querySelectorAll('.nav-more').forEach(b=>b.setAttribute('aria-expanded',open?'true':'false'));if(open){const f=sh.querySelector('.ms-i');f&&f.focus()}}
+document.addEventListener('click',e=>{if(!e.target.closest)return;
+  if(e.target.closest('[data-more]')){e.preventDefault();e.stopImmediatePropagation();const sh=document.getElementById('moreSheet');return moreSheet(sh&&sh.hidden)}
+  if(e.target.closest('[data-moreclose]')){e.preventDefault();e.stopImmediatePropagation();return moreSheet(false)}
+  if(e.target.closest('#moreSheet [data-go]'))moreSheet(false)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const sh=document.getElementById('moreSheet');if(sh&&!sh.hidden)moreSheet(false)}});
 /* Menú deslizable del celular: deja a la vista la pestaña activa y difumina el borde donde hay más pestañas */
 function railEdges(){const r=document.querySelector('.rail');if(!r)return;const can=r.scrollWidth>r.clientWidth+4;
   r.classList.toggle('more',can&&r.scrollLeft+r.clientWidth<r.scrollWidth-4);r.classList.toggle('less',can&&r.scrollLeft>4)}
@@ -2670,7 +2693,7 @@ function vInicio(){
   const bdayPanel=(monthB.length||nextOnes.length)?`<section class="panel"><div class="panel-h"><h2>${monthB.length?'Cumpleañeros de '+esc(monthName):'Próximos cumpleaños'}</h2><span class="muted" style="font-size:.84rem">${monthB.length?monthB.length+(monthB.length===1?' persona':' personas'):'Nadie cumple este mes'}</span></div><ul class="list">${monthB.length?monthB.map(p=>bRow(p)).join(''):nextOnes.map(x=>bRow(x.p,x.d)).join('')}</ul></section>`:'';
   const hbd=todayB.length?`<section class="hbd"><div class="hbd-t"><span class="spark"></span><div><h2>¡Feliz cumpleaños, ${esc(todayB.map(p=>p.name.split(/\s+/)[0]).join(' y '))}!</h2><p>Hoy celebramos ${todayB.length>1?'su vida':'tu vida'}. Que Dios ${todayB.length>1?'los':'te'} bendiga en este nuevo año.</p></div></div><div class="row">${todayB.map(p=>waBtn(p)).join('')}</div></section>`:'';
   const tourHint=(()=>{let d=false;try{d=localStorage.getItem('arca.tourHint')==='1'}catch(_){}return !d&&ME&&!tourSeenV()?`<section class="tourhint"><div><b>¿Nuevo en Arca?</b><span>Mira el tour de 1 minuto y aprende dónde está cada cosa.</span></div><button class="btn primary sm" data-tourstart>Ver el tour</button><button class="icon-btn" data-tourhintx aria-label="Cerrar">✕</button></section>`:''})();
-  return tourHint+head+evHook('ventaBanner')+evHook('ventaSeed')+evHook('fundPanel')+evHook('evBanner',false)+evHook('foodBanner',false)+evHook('cuBanner')+hbd+strip+`<div class="grid2"><div class="stack">${svcPanel}${taskPanel}</div><div class="stack">${bdayPanel}${projPanel}</div></div>${socialPanel()}<p class="small center" style="margin-top:18px"><button class="btn" data-tourstart>¿Cómo se usa Arca? · Ver el tour</button></p>`;
+  return tourHint+head+avisosRow([evHook('ventaBanner'),evHook('ventaSeed'),evHook('fundPanel'),evHook('evBanner',false),evHook('foodBanner',false),evHook('cuBanner')])+hbd+strip+`<div class="grid2"><div class="stack">${svcPanel}${taskPanel}</div><div class="stack">${bdayPanel}${projPanel}</div></div>${socialPanel()}`;
 }
 
 function vServicios(){
