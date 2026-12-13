@@ -579,6 +579,7 @@ html.lite .evb-st>*,html.lite .evcd li{backdrop-filter:none;-webkit-backdrop-fil
   .avisos-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));overflow:visible;scroll-snap-type:none;padding-bottom:0}
   .aviso{min-width:0}
   .avisos-sw{display:none}
+  .aviso>.evseed{padding:18px 20px}
 }
 .aj{padding:0;overflow:hidden}
 .aj-b{display:flex;width:100%;align-items:center;gap:12px;min-height:52px;padding:12px 18px;background:none;border:0;border-bottom:1px solid var(--glass-line);color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:background-color 150ms ease}

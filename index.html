@@ -90,7 +90,8 @@ a{color:var(--accent)}
 .live{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--rail-muted)}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--rail-muted);flex:none}
 .live.on .dot{background:#4CC486;box-shadow:0 0 0 3px rgba(76,196,134,.18)}
-.main{min-width:0;padding-inline:clamp(16px,4vw,44px);padding-block:30px 80px;max-width:1260px;width:100%;margin-inline:auto}
+.main{min-width:0;padding-inline:clamp(16px,4vw,44px);padding-block:30px 80px;max-width:1260px;width:100%}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){.main{margin-inline:auto}}
 .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;margin-bottom:22px}
 .head p{margin:4px 0 0;color:var(--muted)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -814,7 +815,7 @@ button.vc.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .wa-b{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:999px;background:#1f7a4a;color:#fff;font-weight:700;font-size:.85rem;text-decoration:none;white-space:nowrap;margin-left:6px}.wa-b::before{content:'';width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z'/%3E%3C/svg%3E") center/contain no-repeat}.wa-b:hover{background:#17603a}
 .tmgr{display:flex;gap:10px;margin:0 0 16px}.tmgr .btn{flex:1;justify-content:center;min-height:48px}
 .turno{max-width:640px;font-size:1.12rem}
-@media (min-width:1100px){.turno{max-width:1000px;margin-inline:auto}}
+@media (min-width:1100px) and (hover:hover) and (pointer:fine){.turno{max-width:1000px;margin-inline:auto}}
 .turno h1{font-size:clamp(2.4rem,1.8rem + 3vw,3.6rem)}
 .turno .big{font-size:1.2rem;margin:10px 0 22px}
 .turno .small{font-size:.98rem;color:var(--muted)}
