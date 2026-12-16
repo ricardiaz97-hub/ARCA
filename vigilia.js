@@ -69,7 +69,6 @@ function vigHero(page){const {cur,next}=vigState(),now=new Date(),started=now>=v
   const mine=m?`<div class="vgh-me"><p class="vgh-l">Te toca tocar en</p><p class="vgh-mt"><span class="vig-no">${esc(m.vigNo)}</span>${esc(vigName(m))}</p>
       <p class="vgh-ms">${esc(ampm(m.time))}${pos?' · '+esc(pos):''} · ${vigStart(m)>now?'faltan '+vigCd(vigStart(m)):'<b class="vgh-cd">¡Ahora! Estás en el escenario</b>'}</p>
       ${songs.length?`<ol class="vig-songs">${songs.map(r=>`<li><b>${esc(r.song)}</b>${r.key?` <span class="vig-key">${esc(r.key)}</span>`:''}${page&&ch?' '+evChords(m,r,'btn sm ghost'):''}</li>`).join('')}</ol>`:''}
-      ${L.length>1?`<p class="vgh-ms">Después tocas en: ${L.slice(1).map(x=>`${esc(x.vigNo)}. ${esc(vigName(x))} (${esc(ampm(x.time))})`).join(' · ')}</p>`:''}
       <div class="vgh-bt">${page?'':'<button class="btn" data-go="vigilia">Mira el listado aquí</button>'}<button class="btn primary" data-svc="${esc(m.id)}">Ir a mi servicio ›</button></div></div>`:'';
   return `<section class="vgh${page?' page':''}" aria-live="polite"><span class="vgh-bg" aria-hidden="true"><i></i></span><span class="vgh-wm" aria-hidden="true">PERMANECEMOS</span>
     <div class="vgh-tx"><span class="vig-tag">26 aniversario · Vigilia</span><h2 class="vgh-t">Permanecemos</h2>
