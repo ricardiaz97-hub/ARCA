@@ -36,7 +36,7 @@ function vigLineup(min,title){const t=VIG_T.find(x=>min>=x[0]&&min<x[1]);const L
 
 /* ---------- Crear los números (solo admins) ---------- */
 function vigSeed(){if(!vigMgr()||TODAY>VIG.date)return '';const have=vigSvcs().length,total=VIG_ESC.filter(r=>r[5]).length;
-  if(have>=total)return `<button type="button" class="vt-seed" data-go="vigilia"><span class="vt-seed-ic" aria-hidden="true">🕯️</span><span class="vt-seed-tx"><b>Vigilia: ${total} números listos</b><span>Carga las canciones de cada número en Servicios. Ver el listado.</span></span><span class="vt-seed-go" aria-hidden="true">›</span></button>`;
+  if(have>=total)return '';
   return `<button type="button" class="vt-seed" data-vigx="seed"><span class="vt-seed-ic" aria-hidden="true">🕯️</span><span class="vt-seed-tx"><b>${have?'Completar la vigilia':'Crear la vigilia'}</b><span>Crea los ${total} números de Philly con su hora y su equipo. Este botón solo lo ven los líderes.</span></span><span class="vt-seed-go" aria-hidden="true">+</span></button>`}
 async function vigCreate(){if(!vigMgr())return;const have=new Set(vigSvcs().map(s=>Number(s.vigNo)));const miss=new Set();let n=0;
   for(const [no,min,dur,title,withWho,ph] of VIG_ESC){if(!ph||have.has(no))continue;
@@ -46,26 +46,41 @@ async function vigCreate(){if(!vigMgr())return;const have=new Set(vigSvcs().map(
     if(ok)n++;else break}
   toast(n?`Listo: se crearon ${n} números.${miss.size?' No encontré en Personas a: '+[...miss].join(', ')+'. Quedaron como lugar libre.':''}`:'No se creó nada.');render()}
 
-/* ---------- Aviso con contador (Inicio y Tú) ---------- */
+/* ---------- Banner grande (Inicio y Tú) y portada de la página: “Lo siguiente” y “Te toca tocar” ---------- */
 let VIG_KEY='';
 function vigNext(){const now=new Date();return vigSvcs().filter(s=>vigMine(s).length&&vigEnd(s)>now)}
-function vigLeft(s){const ms=vigStart(s)-new Date();if(ms<=0)return '¡Ahora! Estás en el escenario';
-  const t=Math.ceil(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60,p=v=>String(v).padStart(2,'0');return (h?h+':'+p(m):m)+':'+p(x)}
-function vigBanner(){if(SPACE!=='philly'||!ME||!vigShowing())return '';const L=vigNext();VIG_KEY=L.map(s=>s.id).join();if(!L.length)return '';
-  const s=L[0],pos=[...new Set(vigMine(s).map(a=>a.position).filter(Boolean))].join(' · ');
-  const songs=(s.setlist||[]).filter(r=>r.song);const ch=typeof evChords==='function';
-  return `<section class="vig-b" aria-live="polite"><span class="vig-tag">${esc(VIG.title)}</span>
-    <p class="vig-k">Tienes que tocar en</p><h2 class="vig-t">${esc(s.vigNo)}. ${esc(String(s.title||'').replace(/^Vigilia · \d+\. /,''))}</h2>
-    <p class="vig-s">${esc(ampm(s.time))}${pos?' · '+esc(pos):''}</p>
-    <p class="vig-cd"><span>${vigStart(s)>new Date()?'Para subir al escenario faltan':''}</span><b data-vigcd="${esc(s.id)}">${esc(vigLeft(s))}</b></p>
-    ${songs.length?`<ol class="vig-songs">${songs.map(r=>`<li><b>${esc(r.song)}</b>${r.key?` <span class="vig-key">${esc(r.key)}</span>`:''}${ch?' '+evChords(s,r,'btn sm ghost'):''}</li>`).join('')}</ol>`:''}
-    ${L.length>1?`<p class="vig-s">Después: ${L.slice(1,3).map(x=>`${esc(x.vigNo)}. ${esc(String(x.title||'').replace(/^Vigilia · \d+\. /,''))} (${esc(ampm(x.time))})`).join(' · ')}${L.length>3?` y ${L.length-3} más`:''}</p>`:''}
-    <button class="btn primary vig-go" data-go="vigilia">Revisa el listado aquí</button></section>`}
-setInterval(()=>{const els=document.querySelectorAll('[data-vigcd]');
-  if(SPACE!=='philly'||!(ui.route==='inicio'||ui.route==='turno'))return;
-  const key=vigShowing()?vigNext().map(s=>s.id).join():'';
-  if(key!==VIG_KEY&&!document.querySelector('#drawerRoot :focus, input:focus, textarea:focus')){VIG_KEY=key;return render()}
-  for(const el of els){const s=vigSvcs().find(x=>x.id===el.dataset.vigcd);if(s)el.textContent=vigLeft(s)}},1000);
+const vigName=s=>String(s.title||'').replace(/^Vigilia · \d+\. /,'');
+/* Todas las partes del programa con su hora (si el número ya existe, manda su hora y duración) */
+function vigParts(){const by=new Map(vigSvcs().map(s=>[Number(s.vigNo),s]));
+  return VIG_ESC.map(([no,min,dur,title,,ph])=>{const s=ph?by.get(no)||null:null,time=s&&s.time||vigHHMM(min),d=s&&Number(s.vigDur)||dur,at=vigAt(time);
+    return {no,title,ph:!!ph,s,time,dur:d,at,end:new Date(at.getTime()+d*60000)}})}
+const vigOver=()=>new Date()>=vigAt('23:59');
+function vigState(){const now=new Date(),P=vigParts();return {P,cur:P.find(x=>now>=x.at&&now<x.end)||null,next:P.find(x=>x.at>now)||null}}
+/* Cuenta regresiva: días si falta mucho, si no h:mm:ss */
+function vigLeftTo(d){const ms=d-new Date();if(ms<=0)return 'Ahora';const t=Math.ceil(ms/1000),D=Math.floor(t/86400),h=Math.floor(t%86400/3600),m=Math.floor(t%3600/60),x=t%60,p=v=>String(v).padStart(2,'0');
+  return D?`${D} ${D===1?'día':'días'}${h?` y ${h} h`:''}`:(h?h+':'+p(m):m)+':'+p(x)}
+const vigCd=d=>`<b class="vgh-cd" data-vigat="${d.getTime()}">${esc(vigLeftTo(d))}</b>`;
+function vigLeft(s){return vigStart(s)<=new Date()?'¡Ahora! Estás en el escenario':vigLeftTo(vigStart(s))}
+function vigHero(page){const {cur,next}=vigState(),now=new Date(),started=now>=vigAt(vigHHMM(0));
+  const L=ME?vigNext():[],m=L[0],pos=m?[...new Set(vigMine(m).map(a=>a.position).filter(Boolean))].join(' · '):'';
+  const songs=m?(m.setlist||[]).filter(r=>r.song):[],ch=typeof evChords==='function';
+  const nx=!started?`<p class="vgh-l">Empieza en</p>${vigCd(vigAt(vigHHMM(0)))}<p class="vgh-n"><span>Lo primero</span>${esc(VIG_ESC[0][3])} · ${esc(ampm(vigHHMM(0)))}</p>`
+    :`${cur?`<p class="vgh-l">Ahora</p><p class="vgh-big">${esc(cur.title)}</p>`:''}${next?`<p class="vgh-n"><span>El siguiente punto es</span>${esc(next.title)} · ${esc(ampm(next.time))} · faltan ${vigCd(next.at)}</p>`:'<p class="vgh-n"><span>Último punto</span>Gracias por permanecer.</p>'}`;
+  const mine=m?`<div class="vgh-me"><p class="vgh-l">Te toca tocar en</p><p class="vgh-mt"><span class="vig-no">${esc(m.vigNo)}</span>${esc(vigName(m))}</p>
+      <p class="vgh-ms">${esc(ampm(m.time))}${pos?' · '+esc(pos):''} · ${vigStart(m)>now?'faltan '+vigCd(vigStart(m)):'<b class="vgh-cd">¡Ahora! Estás en el escenario</b>'}</p>
+      ${songs.length?`<ol class="vig-songs">${songs.map(r=>`<li><b>${esc(r.song)}</b>${r.key?` <span class="vig-key">${esc(r.key)}</span>`:''}${page&&ch?' '+evChords(m,r,'btn sm ghost'):''}</li>`).join('')}</ol>`:''}
+      ${L.length>1?`<p class="vgh-ms">Después tocas en: ${L.slice(1).map(x=>`${esc(x.vigNo)}. ${esc(vigName(x))} (${esc(ampm(x.time))})`).join(' · ')}</p>`:''}
+      <div class="vgh-bt">${page?'':'<button class="btn" data-go="vigilia">Mira el listado aquí</button>'}<button class="btn primary" data-svc="${esc(m.id)}">Ir a mi servicio ›</button></div></div>`:'';
+  return `<section class="vgh${page?' page':''}" aria-live="polite"><span class="vgh-bg" aria-hidden="true"><i></i></span><span class="vgh-wm" aria-hidden="true">PERMANECEMOS</span>
+    <div class="vgh-tx"><span class="vig-tag">26 aniversario · Vigilia</span><h2 class="vgh-t">Permanecemos</h2>
+      <p class="vgh-d">${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))} · 6:00 p. m. a 12:00 a. m.</p>
+      <div class="vgh-now">${nx}</div>${mine}
+      ${page?'':`<button class="btn${m?'':' primary'} vgh-go" data-go="vigilia">${m?'Ver el programa completo ›':'Mira el listado aquí ›'}</button>`}</div></section>`}
+function vigBanner(){if(SPACE!=='philly'||TODAY>VIG.date||vigOver())return '';VIG_KEY=vigKey();return vigHero(false)}
+const vigKey=()=>{const {cur,next}=vigState();return [cur&&cur.title,next&&next.time,ME?vigNext().map(s=>s.id).join():''].join('|')};
+setInterval(()=>{if(SPACE!=='philly'||!['inicio','turno','vigilia'].includes(ui.route))return;
+  const k=vigKey();if(k!==VIG_KEY&&!document.querySelector('#drawerRoot :focus, input:focus, textarea:focus')){VIG_KEY=k;return render()}
+  for(const el of document.querySelectorAll('[data-vigat]'))el.textContent=vigLeftTo(new Date(+el.dataset.vigat))},1000);
 
 /* Invitación a activar los avisos del teléfono (push.js); desaparece cuando ya están activados */
 function vigPush(){if(typeof PU==='undefined')return '';if(!PU.state){try{puRefresh()}catch(_){}return ''}
@@ -76,26 +91,17 @@ function vigPush(){if(typeof PU==='undefined')return '';if(!PU.state){try{puRefr
     :`<p class="small" style="margin:0">Los bloqueaste en este navegador. Permite las notificaciones de Arca en la configuración del sitio.</p>`;
   return `<section class="vig-pu"><p><b>${why}</b></p>${act}</section>`}
 
-/* ---------- Página #vigilia: la escaleta completa ---------- */
+/* ---------- Página #vigilia: portada y el programa completo (sin nombres) ---------- */
 function vVigilia(){const back=`<button class="linkb evback" data-go="inicio">‹ Volver a Inicio</button>`;
-  const svcs=vigSvcs(),by=new Map(svcs.map(s=>[Number(s.vigNo),s])),now=new Date();
-  const rows=VIG_ESC.map(([no,min,dur,title,withWho,ph])=>{const at=vigHHMM(min);
-    if(!ph)return `<li class="vig-gap"><span class="vig-h">${esc(vigClock(at))}</span><span><b>${esc(title)}</b>${withWho?' · '+esc(withWho):''} · ${dur} min · Philly sentado</span></li>`;
-    const s=by.get(no);if(!s)return `<li class="vig-n"><span class="vig-h">${esc(vigClock(at))}</span><div class="vig-c"><h3><span class="vig-no">${no}</span>${esc(title)}</h3><p class="small muted">Todavía no está creado.</p></div></li>`;
-    const mine=vigMine(s).length,live=now>=vigStart(s)&&now<vigEnd(s);
-    const pill=a=>`<span class="vig-pill${a.personId===ME?' me':''}">${esc(a.personId?firstN(a.personId)+(a.personId===ME?' (tú)':''):'Lugar libre')}${/^(Dirige|Coro)/.test(a.position||'')?'':` <i>${esc(String(a.position||'').toLowerCase())}</i>`}</span>`;
-    const of=re=>(s.assignments||[]).filter(a=>a.status!=='declinado'&&re.test(a.position||''));
-    const band=of(/^(?!Dirige|Coro)/).map(pill);
-    const songs=(s.setlist||[]).filter(r=>r.song);
-    return `<li class="vig-n"><span class="vig-h">${esc(vigClock(s.time||at))}</span><div class="vig-c${mine?' mine':''}${live?' live':''}">
-      <h3><span class="vig-no">${no}</span>${esc(title)}${live?' <span class="chip">Ahora</span>':''}${mine?' <span class="chip">Tocas aquí</span>':''}</h3>
-      <p class="small muted">${esc(ampm(s.time||at))} · ${Number(s.vigDur)||dur} min${withWho?' · con '+esc(withWho):''}</p>
-      <div class="vig-g"><span>Dirige</span><div>${of(/^Dirige/).map(pill).join('')||'—'}</div></div>
-      <div class="vig-g"><span>Coros</span><div>${of(/^Coro/).map(pill).join('')||'—'}</div></div>
-      <div class="vig-g"><span>Banda</span><div>${band.join('')||'—'}</div></div>
-      ${songs.length?`<div class="vig-g"><span>Canciones</span><ol class="vig-sl">${songs.map(r=>`<li><span class="vig-key">${esc(r.key||'—')}</span><span>${esc(r.song)}</span></li>`).join('')}</ol></div>`:''}
-      <button class="btn ghost sm" data-svc="${esc(s.id)}">Ver el número completo ›</button></div></li>`}).join('');
-  return `${back}${vigPush()}<section class="panel vig-p"><div class="panel-h"><div><h2>${esc(VIG.title)}</h2><span class="muted small">${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'long'}))} · 6:00 p. m. a 12:00 a. m. · lo de Philly en tarjetas</span></div><button class="btn sm" data-vigpdf>📄 PDF del programa</button></div>
+  const {P,cur}=vigState(),now=new Date(),mgr=vigMgr();
+  const rows=P.map(x=>{const mine=x.s&&vigMine(x.s).length,live=cur===x,past=now>=x.end;
+    const songs=x.s?(x.s.setlist||[]).filter(r=>r.song):[];
+    return `<li class="${x.ph?'vig-n':'vig-gap'}${past?' past':''}"><span class="vig-h">${esc(vigClock(x.time))}</span><div class="vig-c${mine?' mine':''}${live?' live':''}">
+      <h3>${esc(x.title)}${live?' <span class="chip">Ahora</span>':''}${mine?' <span class="chip">Tocas aquí</span>':''}</h3>
+      <p class="small muted">${esc(ampm(x.time))} · ${x.dur} min</p>
+      ${songs.length?`<ol class="vig-sl">${songs.map(r=>`<li><span class="vig-key">${esc(r.key||'—')}</span><span>${esc(r.song)}</span></li>`).join('')}</ol>`:''}
+      ${x.s&&(mine||mgr)?`<button class="btn ghost sm" data-svc="${esc(x.s.id)}">${mine?'Ir a mi servicio ›':'Ver el número completo ›'}</button>`:''}</div></li>`}).join('');
+  return `${back}${vigOver()?'':vigHero(true)}${vigPush()}<section class="panel vig-p"><div class="panel-h"><div><h2>Programa de la vigilia</h2><span class="muted small">${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'long'}))} · 6:00 p. m. a 12:00 a. m.</span></div><button class="btn sm" data-vigpdf>📄 PDF del programa</button></div>
     <ol class="vig-tl">${rows}</ol></section>`}
 
 /* ---------- PDF del programa: horas, duración y canciones. Sin personas (ni equipo ni quién predica). ---------- */
