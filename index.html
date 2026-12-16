@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,100,500&family=Chakra+Petch:wght@500;600;700&family=Noto+Serif+Display:wght@500&display=swap">
 <script>/* Vidrio estelar: modo ligero en teléfonos con poca memoria o ahorro de datos */try{var n=navigator,c=n.connection||{};var m=null;try{m=localStorage.getItem("arca.lite")}catch(_){}if(m==="1"||(m!=="0"&&((n.deviceMemory&&n.deviceMemory<=3)||c.saveData||/[?&]lite\b/.test(location.search))))document.documentElement.classList.add("lite")}catch(e){}</script>
+<script>/* Arca verde: campaña 26 aniversario “Permanecemos”. Se apaga sola el lunes 21 dic 2026 */if(Date.now()<Date.parse("2026-12-21T06:00:00Z")){document.documentElement.classList.add("campana");document.querySelector("meta[name=theme-color]").content="#03110E"}</script>
 </head><body class="locked">
 <style>
 /* Layout: ink rail + quiet canvas. Gold marks only "now" (today, active, next). Every edit happens in one sheet. */
@@ -1136,6 +1137,7 @@ button.pdfc{cursor:pointer;font:inherit;font-size:.76rem;font-weight:800}
 <link rel="stylesheet" href="/comida.css">
 <link rel="stylesheet" href="/cuentas.css">
 <link rel="stylesheet" href="/venta.css">
+<link rel="stylesheet" href="/campana.css">
 <div class="sky" aria-hidden="true"><i class="stars"></i><i class="ring"></i><i class="grain"></i></div>
 
 <div class="app">
@@ -1334,7 +1336,7 @@ const SPACE_INFO={
 let SPACE='philly',SPACES=['philly'],SPACE_ROLE='member',SPACES_OK=false;
 const spaceName=(s=SPACE)=>(SPACE_INFO[s]||{name:s}).name;
 function applySpace(){try{document.body.dataset.space=SPACE;document.documentElement.dataset.space=SPACE;
-  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=SPACE==='jev'?'#050A14':'#080606';
+  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=SPACE==='jev'?'#050A14':(document.documentElement.classList.contains('campana')?'#03110E':'#080606');
   document.title=SPACE==='jev'?'JEV+ · Arca':'Arca';evHook('spaceChrome',SPACE)}catch(_){}}
 async function loadSpaces(){
   SPACES_OK=false;SPACES=['philly'];SPACE='philly';SPACE_ROLE='member';

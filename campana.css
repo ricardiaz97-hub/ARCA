@@ -1,0 +1,77 @@
+/* =====================================================================
+   ARCA VERDE · Campaña 26 aniversario “Permanecemos”
+   Solo en Philly y solo mientras <html> tiene la clase "campana"
+   (la pone index.html hasta el lunes 21 de diciembre de 2026; después vuelve el naranja solo).
+   Colores de la campaña: verde bosque, verde lima y crema.
+   Para quitarlo antes: borrar <link href="/campana.css"> y la línea que pone la clase en index.html.
+   ===================================================================== */
+
+:root.campana:not([data-space="jev"]):not(#estelar){
+  --acc:#A6E22E; --acc-hi:#D7F59A; --acc-deep:#6FB51A; --acc-glow:rgba(166,226,46,.28);
+  --bg:#03110E;
+  --line:rgba(225,245,215,.14); --line-strong:rgba(225,245,215,.30);
+  --glass-line:rgba(215,245,190,.30); --glass-hi:rgba(235,255,220,.45);
+  --fg:#FBFBE8; --muted:#B8CDBE; --faint:#90A89A;
+  --rail:rgba(4,20,16,.78); --rail-fg:#FBFBE8; --rail-muted:#9CB5A6; --rail-line:rgba(225,245,215,.14);
+  --primary-fg:#0A2410;
+  --c3:#D7F59A;
+}
+/* Todas las pestañas en verde (Alabanzas y Devocionales también) */
+html.campana:not([data-space="jev"]) body,
+html.campana:not([data-space="jev"]) body[data-route]{--acc:#A6E22E;--acc-hi:#D7F59A;--acc-deep:#6FB51A;--acc-glow:rgba(166,226,46,.28)}
+html.campana:not([data-space="jev"]){background:#03110E}
+html.campana:not([data-space="jev"]) ::selection{background:var(--acc);color:#0A2410}
+
+/* Cielo: verde bosque como los posters de la campaña */
+html.campana:not([data-space="jev"]) .sky{background:
+    radial-gradient(55% 35% at 85% 6%,rgba(166,226,46,.30),transparent 70%),
+    radial-gradient(60% 40% at 0% 55%,rgba(16,90,70,.55),transparent 72%),
+    radial-gradient(70% 40% at 60% 105%,rgba(166,226,46,.12),transparent 70%),
+    linear-gradient(180deg,#0F3A35,#03110E)}
+html.campana:not([data-space="jev"]) .sky .ring{border-color:rgba(166,226,46,.30);box-shadow:0 0 0 28px rgba(255,255,255,.012),0 0 0 29px rgba(251,251,232,.10)}
+
+/* Colores fijos del naranja que aquí cambian */
+html.campana:not([data-space="jev"]) .role.lead{background:linear-gradient(90deg,#FBFBE8,var(--acc-hi));color:#0A2410}
+html.campana:not([data-space="jev"]) .sparks i.on,
+html.campana:not([data-space="jev"]) .pjbar i,
+html.campana:not([data-space="jev"]) .evm-l li.ok .evm-k{background:linear-gradient(180deg,#FBFBE8,var(--acc-hi) 45%,var(--acc))}
+html.campana:not([data-space="jev"]) .nbadge,
+html.campana:not([data-space="jev"]) .tk-new,
+html.campana:not([data-space="jev"]) .mytk li.isnew .mytk-t b::after,
+html.campana:not([data-space="jev"]) .qs.new .plus,
+html.campana:not([data-space="jev"]) .tkfab,
+html.campana:not([data-space="jev"]) .devo-play,
+html.campana:not([data-space="jev"]) .soc-inv,
+html.campana:not([data-space="jev"]) .upd-a.fin{background:var(--acc);border-color:var(--acc);color:#0A2410}
+html.campana:not([data-space="jev"]) .nbadge{box-shadow:0 0 0 2px #03110E,0 0 10px var(--acc-glow)}
+html.campana:not([data-space="jev"]) .btn.primary,
+html.campana:not([data-space="jev"]) .tb.ok,
+html.campana:not([data-space="jev"]) .tbig,
+html.campana:not([data-space="jev"]) .btn.primary:hover,
+html.campana:not([data-space="jev"]) .tb.ok:hover{color:#0A2410}
+html.campana:not([data-space="jev"]) .drawer,
+html.campana:not([data-space="jev"]) .wz,
+html.campana:not([data-space="jev"]) .pal{background:linear-gradient(160deg,rgba(14,48,42,.95),rgba(3,17,14,.97))}
+html.campana:not([data-space="jev"]) .tcol,
+html.campana:not([data-space="jev"]) .tcol-m{background:#03110E}
+html.campana:not([data-space="jev"]) .gate-card{border-color:#A6E22E}
+
+/* Banner y página del evento */
+html.campana:not([data-space="jev"]) .evb,
+html.campana:not([data-space="jev"]) .evh{background:radial-gradient(120% 140% at 85% 30%,#6FB51A 0%,#1C5A3C 32%,#0B2A25 62%,#03110E 100%);box-shadow:inset 0 0 0 1px rgba(215,245,154,.35)}
+html.campana:not([data-space="jev"]) .evb-ring{border-color:rgba(215,245,154,.45);box-shadow:0 0 40px rgba(166,226,46,.40),inset 0 0 30px rgba(166,226,46,.30)}
+html.campana:not([data-space="jev"]) .evb-logo{filter:drop-shadow(0 0 20px rgba(166,226,46,.55))}
+html.campana:not([data-space="jev"]) .evb-p{background:linear-gradient(160deg,#D7F59A,#6FB51A)}
+html.campana:not([data-space="jev"]) .evb-tag,
+html.campana:not([data-space="jev"]) .evb-go{background:linear-gradient(90deg,#D7F59A,#A6E22E);color:#0A2410}
+html.campana:not([data-space="jev"]) .evb-st>b{background:#A6E22E;color:#0A2410}
+html.campana:not([data-space="jev"]) .evb .gr,
+html.campana:not([data-space="jev"]) .evh .gr{color:rgba(215,245,154,.75)}
+html.campana:not([data-space="jev"]) .evb-t{text-shadow:0 0 22px rgba(166,226,46,.65),0 2px 0 #0B2A25}
+html.campana:not([data-space="jev"]) .evb-k{color:#D7F59A}
+html.campana:not([data-space="jev"]) .evb-shade{background:linear-gradient(90deg,rgba(3,17,14,.94) 0%,rgba(3,17,14,.72) 38%,rgba(3,17,14,.12) 70%,transparent 100%)}
+@media (max-width:640px){html.campana:not([data-space="jev"]) .evb-shade{background:linear-gradient(180deg,rgba(3,17,14,.25),rgba(3,17,14,.92) 70%)}}
+
+/* Logos naranjas de Arca y Philly: pasan a verde lima */
+html.campana:not([data-space="jev"]) img[src$="arca-logo.webp"],
+html.campana:not([data-space="jev"]) img[src$="philly-logo.webp"]{filter:hue-rotate(62deg) saturate(1.5) brightness(1.45) drop-shadow(0 0 14px rgba(166,226,46,.35))}
