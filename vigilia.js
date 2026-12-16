@@ -91,7 +91,7 @@ function vigCard(){const {cur,next}=vigState(),now=new Date(),started=now>=vigAt
       <h2 class="vgc-t">Permanecemos</h2>
       <p class="vgc-d">${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'short'}).replace(/^./,c=>c.toUpperCase()))} · 6 p. m. a 12 a. m.</p>
       <p class="vgc-s">${st}</p>${mine}
-      <button class="btn${m?'':' primary'} vgc-go" data-go="vigilia">📋 Ver el programa, canciones y acordes ›</button></div></section>`}
+      <button class="btn${m?'':' primary'} vgc-go" data-go="vigilia">📋 Programa y acordes ›</button></div></section>`}
 function vigBanner(){if(SPACE!=='philly'||TODAY>VIG.date||vigOver())return '';VIG_KEY=vigKey();return vigCard()}
 const vigKey=()=>{const {cur,next}=vigState();return [cur&&cur.title,next&&next.time,ME?vigNext().map(s=>s.id).join():''].join('|')};
 setInterval(()=>{if(SPACE!=='philly'||!['inicio','turno','vigilia'].includes(ui.route))return;
