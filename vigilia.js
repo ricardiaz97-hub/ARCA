@@ -104,12 +104,16 @@ function vVigilia(){const back=`<button class="linkb evback" data-go="inicio">�
   return `${back}${vigOver()?'':vigHero(true)}${vigPush()}<section class="panel vig-p"><div class="panel-h"><div><h2>Programa de la vigilia</h2><span class="muted small">${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'long'}))} · 6:00 p. m. a 12:00 a. m.</span></div><button class="btn sm" data-vigpdf>📄 PDF del programa</button></div>
     <ol class="vig-tl">${rows}</ol></section>`}
 
-/* ---------- PDF del programa: horas, duración y canciones. Sin personas (ni equipo ni quién predica). ---------- */
+/* ---------- PDF del programa: horas, duración, quién está en cada parte (equipo de Philly y quién predica o dirige) y canciones ---------- */
 function vigPdf(){const w=window.open('','_blank');if(!w)return toast('Permite las ventanas emergentes para crear el PDF.');
   const by=new Map(vigSvcs().map(s=>[Number(s.vigNo),s]));
-  const rows=VIG_ESC.map(([no,min,dur,title,,ph])=>{const s=ph?by.get(no):null,t=s&&s.time||vigHHMM(min),d=s&&Number(s.vigDur)||dur;
+  const nm=a=>a.personId?pName(a.personId):'Lugar libre';
+  const team=s=>{const A=(s.assignments||[]).filter(a=>a.status!=='declinado'),of=re=>A.filter(a=>re.test(a.position||''));
+    const g=[['Dirige',of(/^Dirige/).map(nm)],['Coros',of(/^Coro/).map(nm)],['Banda',of(/^(?!Dirige|Coro)/).map(a=>`${nm(a)} (${String(a.position||'').toLowerCase()})`)]].filter(x=>x[1].length);
+    return g.length?`<div class="eq">${g.map(([k,v])=>`<p><span>${k}</span>${esc(v.join(', '))}</p>`).join('')}</div>`:''};
+  const rows=VIG_ESC.map(([no,min,dur,title,withWho,ph])=>{const s=ph?by.get(no):null,t=s&&s.time||vigHHMM(min),d=s&&Number(s.vigDur)||dur;
     const songs=s?(s.setlist||[]).filter(r=>r.song):[];
-    return `<tr class="${ph?'ph':'ot'}"><td class="h">${esc(ampm(t))}</td><td class="t"><b>${esc(title)}</b>${songs.length?`<ol>${songs.map(r=>`<li>${esc(r.song)}${r.key?` <span>${esc(r.key)}</span>`:''}</li>`).join('')}</ol>`:''}</td><td class="d">${d} min</td></tr>`}).join('');
+    return `<tr class="${ph?'ph':'ot'}"><td class="h">${esc(ampm(t))}</td><td class="t"><b>${esc(title)}</b>${withWho?` <em>· ${esc(withWho)}</em>`:''}${s?team(s):''}${songs.length?`<ol>${songs.map(r=>`<li>${esc(r.song)}${r.key?` <span>${esc(r.key)}</span>`:''}</li>`).join('')}</ol>`:''}</td><td class="d">${d} min</td></tr>`}).join('');
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(VIG.title)} · programa</title><style>
     @page{size:letter;margin:14mm}body{font:13px -apple-system,Segoe UI,Roboto,sans-serif;color:#0E2A1C;margin:0}
     header{border-bottom:3px solid #6FB51A;padding-bottom:10px;margin-bottom:12px}
@@ -120,9 +124,9 @@ function vigPdf(){const w=window.open('','_blank');if(!w)return toast('Permite l
     .d{width:58px;text-align:right;white-space:nowrap;color:#4A6656}
     .ph .t b{color:#0B3B24}.ot td{color:#6B7F73}.ot .h{color:#6B7F73;font-weight:600}
     ol{margin:4px 0 0;padding-left:20px}li{margin:1px 0}li span{display:inline-block;font-size:10.5px;font-weight:700;color:#2F5D10;background:#E6F5C9;padding:0 6px;border-radius:3px}
-    tr{break-inside:avoid}footer{margin-top:14px;font-size:11px;color:#6B7F73}</style></head><body>
+    tr{break-inside:avoid}em{font-style:normal;color:#4A6656}.eq{margin:4px 0 0;font-size:12px}.eq p{margin:1px 0}.eq span{display:inline-block;min-width:48px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#4E8A12}footer{margin-top:14px;font-size:11px;color:#6B7F73}</style></head><body>
     <header><p class="k">Taber Olocuilta · 26 aniversario</p><h1>${esc(VIG.title)}</h1><p>${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · 6:00 p. m. a 12:00 a. m.</p></header>
-    <table>${rows}</table><footer>Programa y canciones de la vigilia.</footer>
+    <table>${rows}</table><footer>Programa, equipo y canciones de la vigilia.</footer>
     <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);w.document.close()}
 
 document.addEventListener('click',e=>{const p=e.target.closest&&e.target.closest('[data-vigpdf]');if(p){vigPdf();return}
