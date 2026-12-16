@@ -75,7 +75,24 @@ function vigHero(page){const {cur,next}=vigState(),now=new Date(),started=now>=v
       <p class="vgh-d">${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))} · 6:00 p. m. a 12:00 a. m.</p>
       <div class="vgh-now">${nx}</div>${mine}
       ${page?'':`<button class="btn${m?'':' primary'} vgh-go" data-go="vigilia">${m?'Ver el programa completo ›':'Mira el listado aquí ›'}</button>`}</div></section>`}
-function vigBanner(){if(SPACE!=='philly'||TODAY>VIG.date||vigOver())return '';VIG_KEY=vigKey();return vigHero(false)}
+/* Tarjeta compacta para la fila de Avisos (Inicio y Tú): brilla, ocupa poco y lleva a la página #vigilia.
+   La portada grande (vigHero) solo vive en la página. */
+function vigCard(){const {cur,next}=vigState(),now=new Date(),started=now>=vigAt(vigHHMM(0));
+  const L=ME?vigNext():[],m=L[0],pos=m?[...new Set(vigMine(m).map(a=>a.position).filter(Boolean))].join(' · '):'';
+  const st=!started?`Empieza en ${vigCd(vigAt(vigHHMM(0)))}`
+    :cur?`<span class="vgc-k">Ahora</span> ${esc(cur.title)}${next?` · sigue en ${vigCd(next.at)}`:''}`
+    :next?`<span class="vgc-k">Sigue</span> ${esc(next.title)} en ${vigCd(next.at)}`:'Gracias por permanecer.';
+  const mine=m?`<div class="vgc-me"><span class="vgc-k">Te toca tocar</span><b>${esc(m.vigNo)}. ${esc(vigName(m))}</b>
+      <span>${esc(ampm(m.time))}${pos?' · '+esc(pos):''} · ${vigStart(m)>now?'faltan '+vigCd(vigStart(m)):'<b class="vgh-cd">¡Ahora!</b>'}</span>
+      <button class="btn primary sm" data-svc="${esc(m.id)}">Mi servicio ›</button></div>`:'';
+  return `<section class="vgc" data-go="vigilia" role="link" tabindex="0" aria-label="Abrir la vigilia Permanecemos" aria-live="polite">
+    <span class="vgc-shine" aria-hidden="true"></span><span class="vgc-flame" aria-hidden="true">🕯️</span>
+    <div class="vgc-tx"><span class="vig-tag">Vigilia · 26 aniversario</span>
+      <h2 class="vgc-t">Permanecemos</h2>
+      <p class="vgc-d">${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'short'}).replace(/^./,c=>c.toUpperCase()))} · 6 p. m. a 12 a. m.</p>
+      <p class="vgc-s">${st}</p>${mine}
+      <span class="vgc-go">Ver el programa ›</span></div></section>`}
+function vigBanner(){if(SPACE!=='philly'||TODAY>VIG.date||vigOver())return '';VIG_KEY=vigKey();return vigCard()}
 const vigKey=()=>{const {cur,next}=vigState();return [cur&&cur.title,next&&next.time,ME?vigNext().map(s=>s.id).join():''].join('|')};
 setInterval(()=>{if(SPACE!=='philly'||!['inicio','turno','vigilia'].includes(ui.route))return;
   const k=vigKey();if(k!==VIG_KEY&&!document.querySelector('#drawerRoot :focus, input:focus, textarea:focus')){VIG_KEY=k;return render()}
