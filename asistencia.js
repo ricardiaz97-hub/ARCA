@@ -14,7 +14,9 @@ const asMine=(c,pid=ME)=>pid?byId(AS_COL,asId(c,pid)):null;
 const asOf=c=>asAll().filter(x=>x.culto===c&&byId('people',x.pid));
 /* Cultos de un rango de fechas (de más reciente a más antiguo) */
 function asCultos(from,to){let L=[];
-  if(SPACE==='philly'){try{L=svcsBetween(from,to).filter(s=>!s.cancelled).map(s=>({id:s.id,date:s.date,time:s.time||'',title:s.title||'Culto'}))}catch(_){}}
+  if(SPACE==='philly'){try{const g=new Set();L=svcsBetween(from,to).filter(s=>!s.cancelled).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')))
+    /* Los números de un mismo evento (como la vigilia) cuentan como un solo culto */
+    .filter(s=>!s.grupo||(!g.has(s.grupo)&&g.add(s.grupo))).map(s=>s.grupo?{id:s.grupo,date:s.date,time:s.time||'',title:String(s.title||'Culto').split(' · ')[0]}:{id:s.id,date:s.date,time:s.time||'',title:s.title||'Culto'})}catch(_){}}
   else L=(S.jevacts||[]).filter(a=>a.date>=from&&a.date<=to&&(a.kind||'culto')==='culto').map(a=>({id:a.id,date:a.date,time:a.time||'',title:a.title||'Culto'}));
   /* Cultos que ya no están en el calendario pero sí tienen asistencia */
   const have=new Set(L.map(x=>x.id));

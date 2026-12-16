@@ -67,6 +67,7 @@ window.arcaPush=arcaPush;
 window.arcaAfterSave=(col,before,rec)=>{if(!rec)return;
   if(SPACE==='jev'){puJevAfterSave(col,before,rec);if(col!=='tasks')return}
   if(col==='services'&&SPACE==='philly'){const a=fillLineup(rec),b=before?fillLineup(before):null;if(a.cancelled||(a.date||'')<TODAY)return;
+    if(a.grupo&&(a.date||'')>addDays(TODAY,1))return; /* vigilia: solo el día antes y el día del evento */
     const had=new Set(((b&&b.assignments)||[]).filter(x=>x.personId).map(x=>x.personId+'|'+norm(x.position)));
     const ids=[...new Set((a.assignments||[]).filter(x=>x.personId&&!x.always&&x.personId!==ME&&x.status!=='declinado'&&!had.has(x.personId+'|'+norm(x.position))).map(x=>x.personId))];
     if(ids.length)arcaPush({kind:'assigned',collection:'services',id:rec.id,personIds:ids});return}

@@ -2,6 +2,7 @@
 //  · POST (desde Arca, con sesión): asignaciones de servicios, cultos de JEV+ y tareas, encargos de JEV+, actividades
 //    nuevas de JEV+, movimientos de la votación de comida y aviso de prueba.
 //    El navegador solo dice qué cambió; los textos se arman aquí con lo guardado en Supabase.
+//  · GET ?run=dia (Vercel Cron, 11 a. m.): solo el aviso del día de un evento con varios números (la vigilia).
 //  · GET (Vercel Cron, una vez al día a las 6 p. m.): “Mañana sirves”, “Tu tarea vence mañana”, “Mañana: actividad de JEV+”,
 //    cumpleaños de JEV+, “¿Llegaste al culto?” y el dólar del fondo de la cena de servidores (días 1 y 15).
 import { supabaseAdmin } from '../../lib/supabase-admin.js';
@@ -215,6 +216,7 @@ async function dailyPhilly(sb) {
   const recById = new Map(recurring.map(r => [r.id, r]));
   const rem = [];
   for (const s of svcsOn(tomorrow, services, recurring)) {
+    if (s.grupo) continue; // los números de la vigilia van juntos en un solo aviso (grupoReminders)
     const byPerson = new Map();
     for (const a of lineupOf(s, recById)) {
       const p = a.personId && P.get(a.personId);
@@ -233,9 +235,50 @@ async function dailyPhilly(sb) {
     const ass = [...new Set([...(Array.isArray(t.assigneeIds) ? t.assigneeIds : []), t.assigneeId].filter(Boolean))];
     for (const pid of ass) if (P.get(pid)) rem.push({ personId: pid, email: P.get(pid).email, msg: { title: '📌 Tu tarea vence mañana', body: t.title || 'Tarea', url: '/#tareas', route: 'tareas', tag: 'due-' + t.id } });
   }
-  const cultos = [...svcsOn(today, services, recurring), ...svcsOn(addDays(today, -1), services, recurring)];
+  rem.push(...grupoReminders(services, tomorrow, P, 'manana'));
+  const cultos = oneByGroup([...svcsOn(today, services, recurring), ...svcsOn(addDays(today, -1), services, recurring)]);
   const marks = new Set(asis.map(r => r.id));
   return { recordatorios: rem, asistencia: attendance(space, cultos, people, marks), fondo: fundReminders(people, cuentas) };
+}
+
+// Eventos con varios números (la vigilia: un servicio por número con el mismo `grupo`).
+// Un solo aviso por persona con todos sus números, el día antes (6 p. m.) y el mismo día (en la mañana).
+const shortTitle = s => String(s.title || '').replace(/^.*? · /, '');
+function grupoReminders(services, date, P, when) {
+  const groups = new Map();
+  for (const s of services.filter(s => s.grupo && s.date === date && !s.cancelled)) (groups.get(s.grupo) || groups.set(s.grupo, []).get(s.grupo)).push(s);
+  const out = [];
+  for (const [g, list] of groups) {
+    list.sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+    const name = String(list[0].title || 'Evento').split(' · ')[0];
+    const mine = new Map();
+    for (const s of list) for (const a of s.assignments || []) {
+      const p = a.personId && P.get(a.personId);
+      if (!p || p.status === 'inactivo' || a.status === 'declinado') continue;
+      (mine.get(p.id) || mine.set(p.id, []).get(p.id)).push(`${shortTitle(s)} (${ampm(s.time)})`);
+    }
+    for (const [pid, nums] of mine) out.push({ personId: pid, email: P.get(pid).email, msg: {
+      title: when === 'hoy' ? `🕯️ Hoy es la ${name.toLowerCase()}` : `⏰ Mañana: ${name}`,
+      body: `Tocas en ${[...new Set(nums)].join(', ')}. ${when === 'hoy' ? 'Desde las 5:30 p. m. Arca te muestra cuánto falta.' : 'Revisa tus canciones en Arca.'}`,
+      url: '/#vigilia', route: 'vigilia', tag: g + '-' + when } });
+  }
+  return out;
+}
+// Para “¿Llegaste al culto?”: los números de un mismo evento cuentan como uno (id = grupo, como asistencia.js).
+function oneByGroup(cultos) {
+  const seen = new Set();
+  return cultos.slice().sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')))
+    .filter(c => !c.grupo || (!seen.has(c.grupo) && seen.add(c.grupo)))
+    .map(c => c.grupo ? { ...c, id: c.grupo, title: String(c.title || 'Culto').split(' · ')[0] } : c);
+}
+// En la mañana (segundo cron): solo el aviso del día de un evento con varios números.
+async function morning(sb, res) {
+  const today = todayIn(), services = await records(sb, 'philly', 'services');
+  if (!services.some(s => s.grupo && s.date === today && !s.cancelled)) return res.json({ ok: true, date: today, morning: 0 });
+  const P = new Map((await records(sb, 'philly', 'people')).map(p => [p.id, p]));
+  const targets = grupoReminders(services, today, P, 'hoy');
+  const sent = targets.length ? await deliver(targets, 'recordatorios', await allSubs()) : 0;
+  return res.json({ ok: true, date: today, morning: targets.length, sent });
 }
 
 async function dailyJev(sb) {
@@ -296,6 +339,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const secret = String(process.env.CRON_SECRET || '').trim();
       if (!secret || req.headers.authorization !== 'Bearer ' + secret) return res.status(401).json({ error: 'unauthorized' });
+      if (String((req.query || {}).run || '') === 'dia') return await morning(sb, res);
       return await daily(sb, res);
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });

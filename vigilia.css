@@ -1,0 +1,33 @@
+/* Vigilia: aviso con contador (Inicio y Tú) y página #vigilia. Usa los colores del tema (--acc…). */
+.vig-b{position:relative;margin:0 0 16px;padding:18px 18px 16px;color:var(--fg);overflow:hidden;
+  background:radial-gradient(120% 140% at 90% 0,color-mix(in srgb,var(--acc) 30%,transparent),transparent 60%),var(--glass);
+  box-shadow:inset 0 0 0 1.5px var(--acc),0 0 26px -8px var(--acc-glow);
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+.vig-tag{display:inline-block;font-family:var(--f-display);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--primary-fg);background:var(--acc);padding:3px 10px}
+.vig-k{margin:10px 0 0;font-size:.95rem;color:var(--muted)}
+.vig-t{margin:2px 0 0;font-family:var(--f-display);font-size:clamp(1.6rem,6vw,2.3rem);line-height:1.05;color:var(--fg)}
+.vig-s{margin:6px 0 0;font-size:.92rem;color:var(--muted)}
+.vig-cd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:12px 0 0}
+.vig-cd span{font-size:.9rem;color:var(--muted)}
+.vig-cd b{font-family:var(--f-display);font-size:clamp(2rem,9vw,3rem);line-height:1;color:var(--acc);font-variant-numeric:tabular-nums;text-shadow:0 0 18px var(--acc-glow)}
+.vig-songs{margin:12px 0 0;padding-left:20px;display:grid;gap:6px}
+.vig-songs li{line-height:1.3}
+.vig-go{margin-top:14px;min-height:44px}
+.vig-tl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.vig-tl li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start}
+.vig-h{white-space:nowrap;font-variant-numeric:tabular-nums;font-family:var(--f-display);font-weight:700;text-align:right;padding-top:12px;color:var(--acc)}
+.vig-gap .vig-h{padding-top:0;color:var(--muted);font-weight:600}
+.vig-gap{color:var(--muted);font-size:.9rem}
+.vig-c{padding:12px 14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.vig-c.mine{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.vig-c.live{box-shadow:inset 0 0 0 2px var(--acc),0 0 22px -6px var(--acc-glow)}
+.vig-c h3{margin:0;font-size:1.15rem;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.vig-no{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 6px;background:var(--acc);color:var(--primary-fg);font-family:var(--f-display);font-size:.85rem}
+.vig-l{margin:6px 0 0;font-size:.95rem}
+.vig-l span{display:inline-block;min-width:78px;color:var(--muted);font-size:.82rem}
+.vig-l i{font-style:normal;color:var(--muted);font-size:.82rem}
+.vig-c .btn{margin-top:10px}
+@media (max-width:600px){.vig-tl li{grid-template-columns:48px minmax(0,1fr);gap:8px}.vig-l span{display:block;min-width:0}}
+.vig-pu{margin:0 0 14px;padding:14px 16px;background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.vig-pu p{margin:0 0 10px}
+.vig-pu .btn{min-height:44px}
