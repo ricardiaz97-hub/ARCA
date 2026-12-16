@@ -95,9 +95,31 @@ function vVigilia(){const back=`<button class="linkb evback" data-go="inicio">�
       <div class="vig-g"><span>Banda</span><div>${band.join('')||'—'}</div></div>
       ${songs.length?`<div class="vig-g"><span>Canciones</span><ol class="vig-sl">${songs.map(r=>`<li><span class="vig-key">${esc(r.key||'—')}</span><span>${esc(r.song)}</span></li>`).join('')}</ol></div>`:''}
       <button class="btn ghost sm" data-svc="${esc(s.id)}">Ver el número completo ›</button></div></li>`}).join('');
-  return `${back}${vigPush()}<section class="panel vig-p"><div class="panel-h"><div><h2>${esc(VIG.title)}</h2><span class="muted small">${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'long'}))} · 6:00 p. m. a 12:00 a. m. · lo de Philly en tarjetas</span></div></div>
+  return `${back}${vigPush()}<section class="panel vig-p"><div class="panel-h"><div><h2>${esc(VIG.title)}</h2><span class="muted small">${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'long'}))} · 6:00 p. m. a 12:00 a. m. · lo de Philly en tarjetas</span></div><button class="btn sm" data-vigpdf>📄 PDF del programa</button></div>
     <ol class="vig-tl">${rows}</ol></section>`}
 
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-vigx]');if(!t)return;
+/* ---------- PDF del programa: horas, duración y canciones. Sin personas (ni equipo ni quién predica). ---------- */
+function vigPdf(){const w=window.open('','_blank');if(!w)return toast('Permite las ventanas emergentes para crear el PDF.');
+  const by=new Map(vigSvcs().map(s=>[Number(s.vigNo),s]));
+  const rows=VIG_ESC.map(([no,min,dur,title,,ph])=>{const s=ph?by.get(no):null,t=s&&s.time||vigHHMM(min),d=s&&Number(s.vigDur)||dur;
+    const songs=s?(s.setlist||[]).filter(r=>r.song):[];
+    return `<tr class="${ph?'ph':'ot'}"><td class="h">${esc(ampm(t))}</td><td class="t"><b>${esc(title)}</b>${songs.length?`<ol>${songs.map(r=>`<li>${esc(r.song)}${r.key?` <span>${esc(r.key)}</span>`:''}</li>`).join('')}</ol>`:''}</td><td class="d">${d} min</td></tr>`}).join('');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(VIG.title)} · programa</title><style>
+    @page{size:letter;margin:14mm}body{font:13px -apple-system,Segoe UI,Roboto,sans-serif;color:#0E2A1C;margin:0}
+    header{border-bottom:3px solid #6FB51A;padding-bottom:10px;margin-bottom:12px}
+    .k{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#4E8A12;margin:0}
+    h1{font-size:26px;margin:2px 0 4px;color:#0B3B24}header p{margin:0;color:#4A6656}
+    table{width:100%;border-collapse:collapse}td{padding:7px 6px;border-bottom:1px solid #D9E6D3;vertical-align:top}
+    .h{width:82px;white-space:nowrap;font-weight:700;color:#0B3B24;font-variant-numeric:tabular-nums}
+    .d{width:58px;text-align:right;white-space:nowrap;color:#4A6656}
+    .ph .t b{color:#0B3B24}.ot td{color:#6B7F73}.ot .h{color:#6B7F73;font-weight:600}
+    ol{margin:4px 0 0;padding-left:20px}li{margin:1px 0}li span{display:inline-block;font-size:10.5px;font-weight:700;color:#2F5D10;background:#E6F5C9;padding:0 6px;border-radius:3px}
+    tr{break-inside:avoid}footer{margin-top:14px;font-size:11px;color:#6B7F73}</style></head><body>
+    <header><p class="k">Taber Olocuilta · 26 aniversario</p><h1>${esc(VIG.title)}</h1><p>${esc(fDate(VIG.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · 6:00 p. m. a 12:00 a. m.</p></header>
+    <table>${rows}</table><footer>Programa y canciones de la vigilia.</footer>
+    <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);w.document.close()}
+
+document.addEventListener('click',e=>{const p=e.target.closest&&e.target.closest('[data-vigpdf]');if(p){vigPdf();return}
+  const t=e.target.closest&&e.target.closest('[data-vigx]');if(!t)return;
   if(t.dataset.vigx==='seed'){if(!t.dataset.arm){t.dataset.arm=1;const b=t.querySelector('b');if(b)b.textContent='¿Crear los números? Toca otra vez';setTimeout(()=>{if(t.isConnected){delete t.dataset.arm;render()}},5000);return}
     t.disabled=true;vigCreate()}});
