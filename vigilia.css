@@ -119,3 +119,6 @@
 /* Los botones de la tarjeta no deben ensanchar la tarjeta en el celular */
 .vgc .btn{white-space:normal;max-width:100%;line-height:1.2;text-align:center}
 .vgc-me{min-width:0;max-width:100%;box-sizing:border-box}
+/* En la fila de Avisos cada tarjeta tiene tope de 340px; la de la vigilia (con “Te toca tocar”) es más alta
+   y escondía “Programa y acordes”. Se muestra completa. */
+.aviso>.vgc{max-height:none;overflow:hidden}
