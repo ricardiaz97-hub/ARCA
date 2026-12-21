@@ -1,0 +1,4 @@
+sql/
+pruebas/
+*.md
+.prettierrc.json

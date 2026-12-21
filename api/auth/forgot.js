@@ -10,8 +10,12 @@ const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
   try {
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const note = String(req.body?.note || '').trim().slice(0, 300);
+    const email = String(req.body?.email || '')
+      .trim()
+      .toLowerCase();
+    const note = String(req.body?.note || '')
+      .trim()
+      .slice(0, 300);
     if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'bad_email', message: 'Escribe un correo válido.' });
     const sb = supabaseAdmin();
     const spaces = await spacesOfEmail(sb, email);
@@ -19,19 +23,28 @@ export default async function handler(req, res) {
       const { data: open, error } = await sb.from('arca_records').select('id,data').eq('collection', 'pwresets').eq('space', space);
       if (error) {
         // Base anterior a spaces.sql: no existe la columna space; todo vive en Philly.
-        if (['42703', 'PGRST204'].includes(error.code) && space === 'philly') { await saveForSpace(sb, 'philly', email, note, null); continue; }
+        if (['42703', 'PGRST204'].includes(error.code) && space === 'philly') {
+          await saveForSpace(sb, 'philly', email, note, null);
+          continue;
+        }
         throw error;
       }
       const pending = (open || []).filter(r => r.data?.status === 'pendiente');
       const prev = pending.find(r => r.data?.email === email);
       if (!prev && pending.length >= 50) {
-        if (spaces.length === 1) return res.status(429).json({ error: 'too_many', message: 'Hay demasiadas solicitudes pendientes. Escríbele a Ricardo directamente.' });
+        if (spaces.length === 1)
+          return res
+            .status(429)
+            .json({ error: 'too_many', message: 'Hay demasiadas solicitudes pendientes. Escríbele a Ricardo directamente.' });
         continue;
       }
       await saveForSpace(sb, space, email, note, prev);
     }
     res.json({ ok: true });
-  } catch (e) { console.error(e); res.status(500).json({ error: 'forgot_failed', message: e.message }); }
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'forgot_failed', message: e.message });
+  }
 }
 
 async function saveForSpace(sb, space, email, note, prev) {
