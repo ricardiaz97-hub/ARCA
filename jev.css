@@ -650,13 +650,14 @@ html.lite .jv-hero-in {
 .jv-myph i {
   position: absolute;
   inset: auto 0 0 0;
-  font: 700 0.62rem/1 inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
   font-style: normal;
   text-align: center;
   padding: 5px 0;
   background: rgba(4, 7, 15, 0.72);
   color: var(--acc-hi);
-  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .jv-myph:focus-within {
@@ -1198,4 +1199,18 @@ html.lite .jv-hero-in {
 .lg-check.sm.on {
   background: var(--acc);
   box-shadow: none;
+}
+
+/* En el celular los botones de “Mis turnos” van debajo del texto, no a un lado */
+@media (max-width: 760px) {
+  .jv-turnos li {
+    flex-wrap: wrap;
+  }
+  .jv-turnos .grow {
+    flex: 1 1 100%;
+  }
+}
+/* Aire entre los bloques de la pestaña Tú */
+#main > .panel + .panel {
+  margin-top: 16px;
 }

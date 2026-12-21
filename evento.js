@@ -898,12 +898,9 @@ document.addEventListener('click', async e => {
     ui.eventoId = d.evento;
     ui.route = 'evento';
     ui.serviceId = null;
-    try {
-      history.replaceState(null, '', '#evento');
-    } catch (_) {}
     render();
     window.scrollTo(0, 0);
-    return enterMain();
+    return;
   }
   if (d.evjump) {
     const el = document.getElementById(d.evjump);

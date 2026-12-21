@@ -276,7 +276,7 @@ function vCuentas() {
         place = cuPlaceTxt(x);
       return (
         dh +
-        `<li class="cu-mv ${x.type}${can ? ' click' : ''}" ${can ? `data-cux="edit" data-id="${esc(x.id)}"` : ''}><span class="cu-mv-ic" aria-hidden="true">${x.type === 'in' ? '↓' : x.type === 'out' ? '↑' : '⇄'}</span>
+        `<li class="cu-mv ${x.type}${can ? ' click' : ''}" data-mueve="${esc(x.id)}" ${can ? `data-cux="edit" data-id="${esc(x.id)}"` : ''}><span class="cu-mv-ic" aria-hidden="true">${x.type === 'in' ? '↓' : x.type === 'out' ? '↑' : '⇄'}</span>
       <span class="grow"><b>${x.ref ? `<button class="cu-ref" data-cux="voucher" data-id="${esc(x.id)}" title="Ver comprobante con código de barras">${esc(x.ref)}</button> ` : ''}${esc(x.concept || x.cat || CU_TYPES[x.type])}</b><span class="small muted">${[x.type === 'tr' ? 'Traspaso' : x.cat, place, who].filter(Boolean).map(esc).join(' · ')}</span>${x.note ? `<span class="small cu-note">${esc(x.note)}</span>` : ''}</span>
       ${x.receipt && x.receipt.id ? `<a class="cu-rc" href="${esc(assetUrl(x.receipt.id))}" target="_blank" rel="noopener" data-cux="rc" aria-label="Ver comprobante" title="Ver comprobante">📎</a>` : ''}
       <b class="cu-amt">${x.type === 'tr' ? esc(cuMoney(cuAmt(x))) : esc(cuMoney(x.type === 'in' ? cuAmt(x) : -cuAmt(x), true))}</b></li>`

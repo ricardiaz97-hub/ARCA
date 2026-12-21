@@ -17,7 +17,7 @@ y dice exactamente qué falta. No muestra ningún secreto.
    - `GOOGLE_REDIRECT_URI` = `https://TU-DOMINIO/api/drive/callback` (opcional: si no está, se usa el dominio actual)
    - `ARCA_DRIVE_ADMIN_EMAIL` = correo con el que inicias sesión en Arca (solo esa cuenta puede conectar Drive)
    - `GOOGLE_DRIVE_FOLDER_NAME` = `Arca` (opcional)
-2. **Supabase → SQL Editor**: ejecuta `drive-setup.sql` una vez.
+2. **Supabase → SQL Editor**: ejecuta `sql/drive-setup.sql` una vez.
 3. **Google Cloud** (proyecto 166131182387):
    - APIs y servicios → Biblioteca → **Google Drive API → Habilitar**.
    - Google Auth Platform → Clientes → cliente web → *URIs de redireccionamiento autorizados*:
@@ -28,14 +28,14 @@ y dice exactamente qué falta. No muestra ningún secreto.
 4. En Arca: inicia sesión → **Conectar Google Drive** → acepta.
 
 ## Espacios (Philly y JEV+)
-1. **Supabase → SQL Editor**: ejecuta `spaces.sql` **antes** de publicar esta versión de la app. Es seguro repetirlo.
-   (Para deshacerlo: `spaces-rollback.sql`.) No vuelvas a correr `lock-down.sql` después de este paso.
+1. **Supabase → SQL Editor**: ejecuta `sql/spaces.sql` **antes** de publicar esta versión de la app. Es seguro repetirlo.
+   (Para deshacerlo: `sql/spaces-rollback.sql`.) No vuelvas a correr `sql/lock-down.sql` después de este paso.
 2. Ricardo queda como admin de `philly` y `jev`. Para agregar admins o jóvenes: en Arca → JEV+ → Equipo → Agregar persona (con su correo). Eso les da acceso solo a JEV+; para que sigan en Philly, elige “JEV+ y Philly”.
 3. Más detalles en `CLAUDE.md`.
 
 ## Cerrar el acceso heredado a Philly
 1. Publica la versión nueva de la app (funciona igual antes y después del SQL).
-2. **Supabase → SQL Editor**: ejecuta `cerrar-acceso.sql` una vez. Da su membresía a cada persona de Philly/JEV+ con correo y apaga el acceso automático a Philly.
+2. **Supabase → SQL Editor**: ejecuta `sql/cerrar-acceso.sql` una vez. Da su membresía a cada persona de Philly/JEV+ con correo y apaga el acceso automático a Philly.
 3. Si el script se detiene con “Estas cuentas se quedarían sin acceso: …”, agrega esos correos a `arca_members` (o borra esas cuentas) y vuelve a correrlo.
 
 ## Unirse a JEV+
@@ -50,3 +50,8 @@ Comparte `https://TU-DOMINIO/unirse.html`. Las solicitudes llegan a JEV+ → Tú
 
 ## Límite
 Vercel no acepta subidas de más de 4.5 MB por petición; Arca avisa si un archivo pasa de 4 MB.
+
+## Probar y ordenar el código
+- `npm run prueba`: abre Arca con datos inventados y revisa que todo funcione (no toca Supabase).
+- `npm run formato`: ordena el código con Prettier.
+- Los archivos para Supabase están en `sql/`. Cómo está hecha la app: `CLAUDE.md`.

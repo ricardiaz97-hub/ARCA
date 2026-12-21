@@ -157,25 +157,24 @@ function vtSplitText(s) {
 }
 
 /* ---------- Botón que brilla (Inicio y Tú) ---------- */
+/* Una tarjeta por cada venta activa (lista, para que avisosRow las ponga una al lado de otra) */
 function ventaBanner() {
-  if (!ME) return '';
-  return vtActives()
-    .map(s => {
-      const miss = vtMissing(s).length,
-        mine = vtMyList(s);
-      const sub = mine.length
-        ? `Tú traes: ${mine.map(({ it, p }) => (Number(p.qty) > 1 ? p.qty + ' × ' : '') + it.name).join(', ')}`
-        : miss
-          ? `Faltan ${miss} cosa${miss === 1 ? '' : 's'} por traer. ¿Qué traes tú?`
-          : '¡Ya está todo cubierto! Gracias.';
-      return `<button type="button" class="vt-b${s.joint ? ' joint' : ''}" data-vtx="goto" data-id="${esc(s.id)}" aria-label="Abrir ${esc(s.title || vtName(s.joint))}">
+  if (!ME) return [];
+  return vtActives().map(s => {
+    const miss = vtMissing(s).length,
+      mine = vtMyList(s);
+    const sub = mine.length
+      ? `Tú traes: ${mine.map(({ it, p }) => (Number(p.qty) > 1 ? p.qty + ' × ' : '') + it.name).join(', ')}`
+      : miss
+        ? `Faltan ${miss} cosa${miss === 1 ? '' : 's'} por traer. ¿Qué traes tú?`
+        : '¡Ya está todo cubierto! Gracias.';
+    return `<button type="button" class="vt-b${s.joint ? ' joint' : ''}" data-vtx="goto" data-id="${esc(s.id)}" aria-label="Abrir ${esc(s.title || vtName(s.joint))}">
     <span class="vt-b-shine" aria-hidden="true"></span>
     <span class="vt-b-ic" aria-hidden="true">🛍️</span>
     <span class="vt-b-tx"><span class="vt-b-tag">${s.joint ? 'Venta de los dos ministerios' : 'Venta activa'}${s.date ? ' · ' + esc(fDate(s.date, { weekday: 'short', day: 'numeric', month: 'short' })) : ''}</span>
       <b class="vt-b-t">${esc(s.title || vtName(s.joint))}</b><span class="vt-b-s">${esc(sub)}</span></span>
     <span class="vt-b-cta">${mine.length ? 'Ver' : 'Yo traigo'}</span></button>`;
-    })
-    .join('');
+  });
 }
 /* Para los líderes, cuando no hay venta activa de su ministerio */
 function ventaSeed() {

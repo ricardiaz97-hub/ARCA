@@ -34,13 +34,11 @@ export default async function handler(req, res) {
     res.status(405).json({ error: 'method_not_allowed' });
   } catch (e) {
     console.error(e);
-    res
-      .status(500)
-      .json({
-        error: 'push_failed',
-        message: /arca_private/.test(e.message || '')
-          ? 'Falta la tabla arca_private: ejecuta drive-setup.sql en Supabase.'
-          : 'No se pudo guardar. Intenta de nuevo.',
-      });
+    res.status(500).json({
+      error: 'push_failed',
+      message: /arca_private/.test(e.message || '')
+        ? 'Falta la tabla arca_private: ejecuta drive-setup.sql en Supabase.'
+        : 'No se pudo guardar. Intenta de nuevo.',
+    });
   }
 }

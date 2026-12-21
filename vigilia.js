@@ -5,7 +5,7 @@
    - Desde las 5:30 p. m. del día, quien toca ve arriba en Inicio y en Tú: “Tienes que tocar en …”, un contador hasta la
      hora del número, sus canciones y “Revisa el listado aquí” (ruta #vigilia, la escaleta completa).
    - La asistencia, los avisos al teléfono y el aviso de “ya sirve en otro culto ese día” tratan la vigilia como uno solo
-     (ver asistencia.js, push.js, api/push/send.js e index.html, buscan “grupo”). */
+     (ver asistencia.js, push.js, api/push/send.js y nucleo/servicios.js, buscan “grupo”). */
 const VIG = { grupo: 'vigilia2026', date: '2026-12-18', title: 'Vigilia · Permanecemos', showFrom: '17:30', start: 18 * 60 };
 /* [número, inicio (min desde las 6 p. m.), minutos, nombre, con quién, es de Philly] */
 const VIG_ESC = [

@@ -611,7 +611,7 @@ function openTranspose(o) {
 }
 function closeTranspose() {
   const r = document.getElementById('tpRoot');
-  if (r) r.innerHTML = '';
+  cerrarVentana(r);
   tp = null;
   if (!document.getElementById('wizRoot') || !document.getElementById('wizRoot').innerHTML) document.body.style.overflow = '';
 }
@@ -714,11 +714,15 @@ function tpDraw(focus) {
       : tp.mode === 'wizard'
         ? `<button class="btn primary" data-tpgo="use" ${tp.busy ? 'disabled' : ''}>Usar este PDF en ${esc(tp.to)}</button>`
         : `<button class="btn ghost" data-tpgo="view">Ver</button>${ASSETS ? `<button class="btn primary" data-tpgo="save" ${tp.busy ? 'disabled' : ''}>Guardar PDF en ${esc(tp.to)}</button>` : ''}`;
-  r.innerHTML = `<div class="wz-scrim" data-tpx></div><div class="wz" role="dialog" aria-modal="true" aria-labelledby="tp-t">
+  pintarVentana(
+    r,
+    `<div class="wz-scrim" data-tpx></div><div class="wz" role="dialog" aria-modal="true" aria-labelledby="tp-t">
     <div class="wz-h"><b id="tp-t">${tp.mode === 'capo' ? 'Tocar con capo' : 'Transponer acordes'}</b><button class="wz-x" data-tpx aria-label="Cerrar">✕</button></div>
     <ol class="wz-prog">${['Canción', tp.mode === 'capo' ? 'Capo' : 'Tono', 'Listo'].map((x, i) => `<li class="${i < st ? 'done' : i === st ? 'on' : ''}"><span>${x}</span></li>`).join('')}</ol>
     <div class="wz-b">${tp.busy ? '<p class="big" style="margin:20px 0">Leyendo el PDF…</p>' : tpBody()}</div>
-    <div class="wz-f">${st && !(tp.mode === 'capo' && st === 1) ? '<button class="btn ghost" data-tpgo="back">← Atrás</button>' : '<span></span>'}<span class="row">${last ? fin : `<button class="btn primary" data-tpgo="next" ${can && !tp.busy ? '' : 'disabled'}>Siguiente →</button>`}</span></div></div>`;
+    <div class="wz-f">${st && !(tp.mode === 'capo' && st === 1) ? '<button class="btn ghost" data-tpgo="back">← Atrás</button>' : '<span></span>'}<span class="row">${last ? fin : `<button class="btn primary" data-tpgo="next" ${can && !tp.busy ? '' : 'disabled'}>Siguiente →</button>`}</span></div></div>`,
+    st,
+  );
 }
 async function tpFinish(kind) {
   if (!tp) return;

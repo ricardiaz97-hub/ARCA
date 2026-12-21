@@ -107,7 +107,7 @@
   }
   .vt-b-cta {
     order: 3;
-    margin-left: 44px;
+    margin-left: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {

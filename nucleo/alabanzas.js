@@ -184,12 +184,15 @@ function slOpen(html) {
       if (e.key === 'Escape') slClose();
     });
   }
-  r.innerHTML = `<div class="wz-scrim" data-slx></div><div class="wz" role="dialog" aria-modal="true" aria-labelledby="sl-t">${html}</div>`;
+  pintarVentana(
+    r,
+    `<div class="wz-scrim" data-slx></div><div class="wz" role="dialog" aria-modal="true" aria-labelledby="sl-t">${html}</div>`,
+  );
   document.body.style.overflow = 'hidden';
 }
 function slClose() {
   const r = document.getElementById('slRoot');
-  if (r) r.innerHTML = '';
+  cerrarVentana(r);
   SLM = null;
   document.body.style.overflow = '';
 }
@@ -890,7 +893,7 @@ function openBulkPdf() {
       if (!b || !bulk) return;
       if ('bulkx' in b.dataset) {
         if (bulk.busy) return;
-        r.innerHTML = '';
+        cerrarVentana(r);
         bulk = null;
         document.body.style.overflow = '';
         return render();
@@ -929,7 +932,9 @@ function bulkDraw() {
     x => norm(x.title),
   );
   const ok = bulk.items.filter(x => x.songId && x.st !== 'ok').length;
-  r.innerHTML = `<div class="wz-scrim" data-bulkx></div><div class="wz" role="dialog" aria-modal="true" aria-labelledby="bulk-t" style="width:min(760px,calc(100vw - 24px))">
+  pintarVentana(
+    r,
+    `<div class="wz-scrim" data-bulkx></div><div class="wz" role="dialog" aria-modal="true" aria-labelledby="bulk-t" style="width:min(760px,calc(100vw - 24px))">
     <div class="wz-h"><b id="bulk-t">Subir PDFs en lote</b><button class="wz-x" data-bulkx aria-label="Cerrar">✕</button></div>
     <div class="wz-b"><p class="small" style="margin-top:0">Elige todos los PDFs (o fotos) de acordes de una vez. Arca los empareja con cada canción por el <b>nombre del archivo</b> (por ejemplo <i>Eres Todo Poderoso - D.pdf</i>). Revisa la canción y el tono antes de subir.</p>
       <label class="wz-up"><input type="file" id="bulk-files" accept="application/pdf,image/png,image/jpeg" multiple hidden>+ Elegir archivos</label>
@@ -949,7 +954,8 @@ function bulkDraw() {
           .join('')}</tbody></table>`
           : ''
       }</div>
-    <div class="wz-f"><button class="btn ghost" data-bulkx ${bulk.busy ? 'disabled' : ''}>Cerrar</button><button class="btn primary" data-bulkgo ${ok && !bulk.busy ? '' : 'disabled'}>${bulk.busy ? 'Subiendo…' : `Subir ${ok} archivo${ok === 1 ? '' : 's'}`}</button></div></div>`;
+    <div class="wz-f"><button class="btn ghost" data-bulkx ${bulk.busy ? 'disabled' : ''}>Cerrar</button><button class="btn primary" data-bulkgo ${ok && !bulk.busy ? '' : 'disabled'}>${bulk.busy ? 'Subiendo…' : `Subir ${ok} archivo${ok === 1 ? '' : 's'}`}</button></div></div>`,
+  );
 }
 async function bulkRun() {
   if (!bulk || bulk.busy) return;

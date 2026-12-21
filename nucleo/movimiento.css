@@ -1,0 +1,323 @@
+/* Arca · Movimiento. Los resortes son los de Animate UI (rigidez/amortiguación) convertidos a linear().
+   Se carga al final para que un solo archivo mande sobre cómo se mueve la app. */
+:root {
+  /* 400/29: algo pequeño que aparece */
+  --res-salta: linear(
+    0,
+    0.067,
+    0.219,
+    0.399,
+    0.573,
+    0.722,
+    0.839,
+    0.923,
+    0.98,
+    1.014,
+    1.031,
+    1.036,
+    1.035,
+    1.03,
+    1.024,
+    1.017,
+    1.011,
+    1.007,
+    1
+  );
+  /* 300/30: lo elegido viaja de un lugar a otro */
+  --res-desliza: linear(0, 0.07, 0.219, 0.389, 0.546, 0.679, 0.782, 0.859, 0.914, 0.951, 0.975, 0.99, 0.998, 1.002, 1.004, 1.004, 1);
+  /* 500/40: las filas hacen espacio */
+  --res-acomoda: linear(0, 0.048, 0.156, 0.289, 0.422, 0.544, 0.65, 0.738, 0.808, 0.863, 0.905, 0.935, 0.958, 0.974, 0.984, 0.992, 1);
+  /* 280/24: un mensaje que llega y se posa */
+  --res-aviso: linear(
+    0,
+    0.054,
+    0.181,
+    0.339,
+    0.499,
+    0.645,
+    0.768,
+    0.864,
+    0.935,
+    0.984,
+    1.015,
+    1.032,
+    1.039,
+    1.039,
+    1.035,
+    1.029,
+    1.023,
+    1.017,
+    1.012,
+    1.007,
+    1
+  );
+  --suave: cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+/* ---------- Pantalla nueva ---------- */
+/* .turno ya no repite su entrada cada vez que alguien guarda algo: solo entra al abrir la pestaña */
+.turno > * {
+  animation: none;
+}
+@keyframes mov-entra {
+  from {
+    opacity: 0;
+    translate: calc(var(--dir, 0) * 18px) 10px;
+  }
+}
+#main.entra > *:not(.turno, .tkfab),
+#main.entra > .turno > * {
+  animation: mov-entra 300ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--n, 6), 6) * 35ms);
+}
+#main.entra > *:nth-child(1),
+#main.entra > .turno > *:nth-child(1) {
+  --n: 0;
+}
+#main.entra > *:nth-child(2),
+#main.entra > .turno > *:nth-child(2) {
+  --n: 1;
+}
+#main.entra > *:nth-child(3),
+#main.entra > .turno > *:nth-child(3) {
+  --n: 2;
+}
+#main.entra > *:nth-child(4),
+#main.entra > .turno > *:nth-child(4) {
+  --n: 3;
+}
+#main.entra > *:nth-child(5),
+#main.entra > .turno > *:nth-child(5) {
+  --n: 4;
+}
+/* Las barras de avance se llenan al entrar */
+@keyframes mov-llena {
+  from {
+    transform: scaleX(0);
+  }
+}
+#main.entra :is(.vt-prog, .vt-bar, .cu-fund-bar) > i {
+  transform-origin: left;
+  animation: mov-llena 550ms var(--suave) 150ms backwards;
+}
+@keyframes mov-crece {
+  from {
+    transform: scaleY(0);
+  }
+}
+#main.entra .cu-bars i {
+  transform-origin: bottom;
+  animation: mov-crece 450ms var(--suave) 180ms backwards;
+}
+#main.entra .sparks i.on {
+  animation: est-spark 0.4s var(--res-salta) backwards;
+}
+#main:not(.entra) .sparks i.on {
+  animation: none;
+}
+
+/* ---------- Mientras carga ---------- */
+.esq {
+  display: grid;
+  gap: 16px;
+}
+.esq i {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+}
+.esq i:nth-child(1) {
+  height: 52px;
+  width: 62%;
+}
+.esq i:nth-child(2) {
+  height: 190px;
+}
+.esq i:nth-child(3),
+.esq i:nth-child(4) {
+  height: 96px;
+}
+.esq i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.09) 50%, transparent 70%);
+  animation: mov-brillo 1.4s linear infinite;
+}
+@keyframes mov-brillo {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ---------- Selectores: el fondo de lo elegido es una pieza que se desliza ---------- */
+.seg button {
+  position: relative;
+  z-index: 1;
+}
+.seg button[aria-pressed='true'] {
+  z-index: 0;
+  isolation: isolate;
+  background: none;
+}
+.seg button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--acc);
+  transform-origin: left;
+}
+
+/* ---------- Todo lo que se toca responde ---------- */
+.nav,
+.tb,
+.linkb,
+.wz-key,
+.aj-b,
+.devo-card,
+.mytk-t,
+.cu-cat,
+.chip[data-jev],
+.chip[data-cux],
+.spsw button,
+.tfold > summary,
+.list li.click {
+  transition:
+    scale 160ms var(--ease-out),
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+:is(.nav, .tb, .linkb, .wz-key, .cu-cat, .chip[data-jev], .chip[data-cux], .spsw button):active:not(:disabled) {
+  scale: 0.96;
+}
+:is(.aj-b, .devo-card, .mytk-t, .tfold > summary, .list li.click):active {
+  scale: 0.985;
+}
+
+/* ---------- Plegables: se abren y se cierran con altura (navegadores que lo permiten) ---------- */
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  #main details::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    opacity: 0;
+    transition:
+      block-size 300ms var(--suave),
+      opacity 200ms ease,
+      content-visibility 300ms allow-discrete;
+  }
+  #main details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+/* ---------- Hoja, mensaje, buscador y menú Más ---------- */
+.toast {
+  transition:
+    opacity 220ms ease,
+    transform 430ms var(--res-aviso);
+}
+.toast.out {
+  transition:
+    opacity 160ms ease,
+    transform 160ms var(--ease-out);
+}
+@keyframes mov-aparece {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mov-abre {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+/* El buscador se usa muchas veces al día: solo un destello corto */
+.pal-scrim {
+  animation: mov-aparece 120ms ease;
+}
+.pal {
+  transform-origin: top center;
+  animation: mov-abre 140ms var(--ease-out);
+}
+.ms-back {
+  animation: mov-aparece 200ms ease;
+}
+.ms-card {
+  animation: msIn 300ms var(--res-desliza);
+}
+.moresheet.cierra {
+  pointer-events: none;
+}
+.moresheet.cierra .ms-back {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.moresheet.cierra .ms-card {
+  opacity: 0;
+  transform: translateY(16px) scale(0.98);
+  transition:
+    opacity 150ms ease,
+    transform 150ms var(--ease-out);
+}
+@media (max-width: 760px) {
+  .grab {
+    width: 44px;
+    height: 5px;
+  }
+  .grab,
+  .drawer-h {
+    touch-action: none;
+  }
+}
+
+/* ---------- Tarea terminada: el rombo se llena y salta ---------- */
+.mytk-c.on,
+[data-tkdone].on {
+  animation: mov-salta 365ms var(--res-salta);
+}
+@keyframes mov-salta {
+  from {
+    scale: 0.6;
+  }
+}
+
+/* ---------- Quien pide menos movimiento, y el Modo ligero ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #main *,
+  .ms-card,
+  .ms-back,
+  .pal,
+  .pal-scrim,
+  .esq i::after {
+    animation: none !important;
+  }
+  .toast,
+  .toast.out {
+    transition: opacity 160ms ease;
+  }
+  :is(.nav, .tb, .linkb, .wz-key, .cu-cat, .chip, .spsw button, .aj-b, .devo-card, .mytk-t, .tfold > summary, .list li.click):active {
+    scale: 1;
+  }
+  #main details::details-content {
+    transition: none;
+  }
+}
+html.lite :is(#main *, .ms-card, .pal, .esq i::after) {
+  animation: none !important;
+}
+html.lite #main details::details-content {
+  transition: none;
+}

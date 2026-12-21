@@ -136,7 +136,7 @@ function openKeyWizard(id) {
 }
 function closeWizard() {
   const r = document.getElementById('wizRoot');
-  if (r) r.innerHTML = '';
+  cerrarVentana(r);
   wiz = null;
   document.body.style.overflow = '';
 }
@@ -236,11 +236,15 @@ function drawWizard(focus) {
   const st = wiz.step,
     last = st === WSTEPS.length - 1;
   const canNext = st !== 0 || (wiz.d.title.trim().length > 0 && !dupBlocks());
-  r.innerHTML = `<div class="wz-scrim" data-wz="close"></div><div class="wz" role="dialog" aria-modal="true" aria-labelledby="wz-t">
+  pintarVentana(
+    r,
+    `<div class="wz-scrim" data-wz="close"></div><div class="wz" role="dialog" aria-modal="true" aria-labelledby="wz-t">
     <div class="wz-h"><b id="wz-t">${wiz.edit ? 'Completar · ' + esc(wiz.d.title) : wiz.addTo ? 'Otra versión o tono · ' + esc(wiz.d.title) : 'Agregar canción'}</b><button class="wz-x" data-wz="close" aria-label="Cerrar">✕</button></div>
     <ol class="wz-prog" aria-label="Paso ${st + 1} de ${WSTEPS.length}">${WSTEPS.map((s, i) => `<li class="${i < st ? 'done' : i === st ? 'on' : ''}"><span>${s}</span></li>`).join('')}</ol>
     <div class="wz-b">${wizBody()}</div>
-    <div class="wz-f">${st ? '<button class="btn ghost" data-wz="back">← Atrás</button>' : '<span></span>'}<span class="row">${st > 0 && !last ? '<button class="btn ghost" data-wz="skip">Saltar</button>' : ''}<button class="btn primary" data-wz="${last ? 'save' : 'next'}" ${canNext && !wiz.busy ? '' : 'disabled'}>${last ? (wiz.edit ? 'Guardar cambios' : 'Guardar canción') : 'Siguiente →'}</button></span></div></div>`;
+    <div class="wz-f">${st ? '<button class="btn ghost" data-wz="back">← Atrás</button>' : '<span></span>'}<span class="row">${st > 0 && !last ? '<button class="btn ghost" data-wz="skip">Saltar</button>' : ''}<button class="btn primary" data-wz="${last ? 'save' : 'next'}" ${canNext && !wiz.busy ? '' : 'disabled'}>${last ? (wiz.edit ? 'Guardar cambios' : 'Guardar canción') : 'Siguiente →'}</button></span></div></div>`,
+    st,
+  );
   if (focus) {
     const f = r.querySelector('.wz-b input:not([type=file]),.wz-b select,.wz-key.on,.wz-key');
     if (f) f.focus();

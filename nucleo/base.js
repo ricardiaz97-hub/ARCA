@@ -525,16 +525,3 @@ function toast(msg) {
   }, 3200);
 }
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
-function enterMain() {
-  const m = $('#main');
-  if (!m.animate) return;
-  m.animate(
-    RM.matches
-      ? [{ opacity: 0 }, { opacity: 1 }]
-      : [
-          { opacity: 0, transform: 'translateY(6px)' },
-          { opacity: 1, transform: 'none' },
-        ],
-    { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' },
-  );
-}

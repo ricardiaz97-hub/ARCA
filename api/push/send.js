@@ -61,7 +61,7 @@ async function records(sb, space, collection, ids) {
   if (error) throw error;
   return (data || []).map(r => ({ id: r.id, ...(r.data || {}) }));
 }
-// Como fillLineup/lineupFor de index.html: un culto recurrente sin equipo propio usa el equipo fijo.
+// Como fillLineup/lineupFor de nucleo/base.js: un culto recurrente sin equipo propio usa el equipo fijo.
 function lineupOf(svc, recById) {
   if (svc.recurringId && !(svc.assignments || []).length && !svc.lineupOff) return recById.get(svc.recurringId)?.lineup || [];
   return svc.assignments || [];
@@ -281,7 +281,7 @@ async function comida(sb, space, b, people, actor) {
 }
 
 /* ---------- Recordatorios diarios (cron) ---------- */
-// Cultos de Philly de un día: los guardados y los que se repiten (como occurrences() de index.html).
+// Cultos de Philly de un día: los guardados y los que se repiten (como occurrences() de nucleo/base.js).
 function svcsOn(date, services, recurring) {
   const real = services.filter(s => s.date === date && !s.cancelled);
   const ids = new Set(services.filter(s => s.date === date).map(s => s.id));
@@ -647,11 +647,9 @@ export default async function handler(req, res) {
     res.json({ ok: true, targets: targets.length, sent });
   } catch (e) {
     console.error(e);
-    res
-      .status(500)
-      .json({
-        error: 'push_failed',
-        message: /VAPID/.test(e.message || '') ? 'Los avisos aún no están configurados en Vercel.' : 'No se pudo mandar el aviso.',
-      });
+    res.status(500).json({
+      error: 'push_failed',
+      message: /VAPID/.test(e.message || '') ? 'Los avisos aún no están configurados en Vercel.' : 'No se pudo mandar el aviso.',
+    });
   }
 }

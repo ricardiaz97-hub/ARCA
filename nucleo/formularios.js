@@ -5,6 +5,8 @@ function closeDrawer() {
   const r = $('#drawerRoot');
   if (!drawerOpen) return;
   drawerOpen = false;
+  /* El foco vuelve a donde estaba antes de abrir la hoja */
+  if (closeDrawer.de?.isConnected && r.contains(document.activeElement)) closeDrawer.de.focus({ preventScroll: true });
   r.classList.add('closing');
   clearTimeout(closeDrawer.t);
   closeDrawer.t = setTimeout(() => {
@@ -38,6 +40,7 @@ function flat(fields) {
   return fields.flatMap(f => (f.type === 'pair' ? f.fields : [f])).filter(f => f.type !== 'html');
 }
 function openForm({ title, fields, onSave, onDelete, saveLabel = 'Guardar', intro = '', delLabel = 'Eliminar' }) {
+  if (!drawerOpen) closeDrawer.de = document.activeElement;
   drawerOpen = true;
   clearTimeout(closeDrawer.t);
   $('#drawerRoot').classList.remove('closing');
@@ -443,7 +446,6 @@ function editService(s = {}) {
       if (id && !s.id) {
         ui.route = 'servicios';
         ui.serviceId = id;
-        location.hash = 'servicios';
       }
     },
     onDelete: s.id
@@ -643,6 +645,7 @@ function openAssignPicker(svc) {
     p.photo
       ? `<img class="ap-ph" src="${assetUrl(p.photo)}" alt="">`
       : `<span class="ap-ph bg${colorOf(p.id)}" aria-hidden="true">${esc(initials(p.name))}</span>`;
+  if (!drawerOpen) closeDrawer.de = document.activeElement;
   drawerOpen = true;
   clearTimeout(closeDrawer.t);
   $('#drawerRoot').classList.remove('closing');

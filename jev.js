@@ -151,7 +151,7 @@ function jevActCard(a, { past = false } = {}) {
     crew = (a.crew || []).filter(id => byId('people', id));
   const iGo = ME && going.includes(ME),
     iServe = ME && (crew.includes(ME) || jevAsg(a).some(x => x.personId === ME));
-  return `<article class="jv-act ${past ? 'past' : ''} k-${esc(a.kind || 'actividad')}">
+  return `<article data-mueve="${esc(a.id)}" class="jv-act ${past ? 'past' : ''} k-${esc(a.kind || 'actividad')}">
     <div class="jv-date" aria-hidden="true"><small>${esc(d.toLocaleDateString('es', { month: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('es', { weekday: 'short' }).replace('.', ''))}</small></div>
     <div class="jv-body">
       <div class="jv-meta"><span class="jv-kind">${esc(JEV_KIND[a.kind] || 'Actividad')}</span>${!past ? `<span class="jv-when">${esc(jevWhen(a.date))}</span>` : ''}${iServe ? '<span class="jv-me">Te toca servir</span>' : ''}</div>
@@ -317,7 +317,7 @@ function jevPropCard(p, { top = null } = {}) {
     p.place,
     p.budget ? 'Costo aprox. $' + p.budget : '',
   ].filter(Boolean);
-  return `<article class="jv-idea jv-prop st-${esc(st)} ${top === p.id ? 'is-top' : ''}">
+  return `<article data-mueve="${esc(p.id)}" class="jv-idea jv-prop st-${esc(st)} ${top === p.id ? 'is-top' : ''}">
     <button class="jv-vote ${iVote ? 'on' : ''}" data-jev="pvote" data-id="${esc(p.id)}" aria-pressed="${!!iVote}" aria-label="${iVote ? 'Quitar mi voto' : 'Votar por esta propuesta'}" ${canVote ? '' : 'disabled'}><span aria-hidden="true">▲</span><b>${votes.length}</b></button>
     <div class="jv-body">
       <div class="jv-meta"><span class="jv-state ps-${esc(st)}">${esc(JEV_PSTATE[st] || 'En votación')}</span>${top === p.id ? '<span class="jv-top">🔥 La más votada</span>' : ''}${p.authorId ? `<span class="small muted">Propuesta de ${esc(jevFirst(p.authorId))}</span>` : ''}</div>
@@ -1066,7 +1066,7 @@ function jevIdeaCard(i) {
     iVote = ME && votes.includes(ME),
     mine = ME && i.authorId === ME;
   const st = i.status || 'nueva';
-  return `<article class="jv-idea st-${esc(st)}">
+  return `<article data-mueve="${esc(i.id)}" class="jv-idea st-${esc(st)}">
     <button class="jv-vote ${iVote ? 'on' : ''}" data-jev="vote" data-id="${esc(i.id)}" aria-pressed="${!!iVote}" aria-label="${iVote ? 'Quitar mi voto' : 'Votar por esta idea'}" ${ME ? '' : 'disabled'}><span aria-hidden="true">▲</span><b>${votes.length}</b></button>
     <div class="jv-body">
       <div class="jv-meta"><span class="jv-state s-${esc(st)}">${esc(JEV_STATE[st] || 'Nueva')}</span>${i.authorId ? `<span class="small muted">Idea de ${esc(jevFirst(i.authorId))}</span>` : ''}</div>
@@ -1701,7 +1701,7 @@ function jevMyTurns() {
     .filter(x => x.r.length)
     .slice(0, 6);
   if (!L.length) return '';
-  return `<section class="panel"><div class="panel-h"><h2>Mis turnos</h2></div><ul class="list">${L.map(({ a, r }) => {
+  return `<section class="panel"><div class="panel-h"><h2>Mis turnos</h2></div><ul class="list jv-turnos">${L.map(({ a, r }) => {
     const pend = r.some(x => x.status !== 'confirmado' && x.status !== 'declinado'),
       out = r.every(x => x.status === 'declinado');
     return `<li><span class="grow"><b>${esc(r.map(x => x.position || 'Servir').join(' · '))}</b><br><span class="small muted">${esc(a.title)} · ${esc(jevWhen(a.date))}${a.time ? ' · ' + esc(jevTime(a.time)) : ''}${out ? ' · no vas' : pend ? ' · sin confirmar' : ' · confirmado'}</span></span>

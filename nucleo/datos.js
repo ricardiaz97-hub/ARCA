@@ -89,7 +89,8 @@ async function loadSpaces() {
   applySpace();
 }
 const SPACE_ORDER = l => [...new Set(l)].sort((a, b) => (a === 'philly' ? -1 : b === 'philly' ? 1 : 0) || a.localeCompare(b));
-async function switchSpace(s) {
+/* vista: pantalla a la que se vuelve con Atrás; sin ella se abre Inicio */
+async function switchSpace(s, vista) {
   if (!SPACES.includes(s) || s === SPACE) return;
   SPACE = s;
   try {
@@ -107,10 +108,8 @@ async function switchSpace(s) {
   applySpace();
   COLS.forEach(c => (S[c] = []));
   ME = '';
-  ui.route = 'inicio';
-  try {
-    history.replaceState(null, '', '#inicio');
-  } catch (_) {}
+  CARGA = 'cargando';
+  ponVista(vista || { route: 'inicio' });
   render();
   try {
     await syncData();
@@ -119,6 +118,7 @@ async function switchSpace(s) {
     render();
     toast('Estás en ' + spaceName() + '.');
   } catch (e) {
+    cargaFallo();
     toast('No se pudo abrir ' + spaceName() + ': ' + (e?.message || 'error'));
   }
 }
@@ -289,6 +289,8 @@ async function remove(col, id) {
 }
 
 function lockArca() {
+  CARGA = 'cargando';
+  VISTA_PREV = null;
   document.body.classList.add('locked');
   COLS.forEach(c => (S[c] = []));
   ME = '';
@@ -473,6 +475,7 @@ async function subscribeData() {
   COLS.forEach(c => (S[c] = []));
   for (const r of data || []) if (COLS.includes(r.collection)) S[r.collection].push({ id: r.id, ...(r.data || {}) });
   LAST_SYNC = Date.now();
+  CARGA = 'lista';
   // Solo una suscripción en toda la app: la nueva reemplaza a la anterior y los avisos del canal viejo se ignoran.
   const old = LIVE_CHANNEL;
   const ch = SB.channel('arca-live-' + Date.now());
@@ -496,7 +499,7 @@ async function subscribeData() {
         if (i >= 0) S[r.collection][i] = rec;
         else S[r.collection].push(rec);
       }
-      render();
+      pideRender();
     },
   ).subscribe((status, err) => {
     if (ch !== LIVE_CHANNEL) return;
@@ -541,6 +544,9 @@ function liveRetry() {
   }, wait);
 }
 function liveResume() {
+  /* Arca quedó abierta desde otro día: se recarga para que “hoy” sea hoy (si no estás escribiendo algo) */
+  if (iso(new Date()) !== TODAY && !capaAbierta() && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''))
+    return location.reload();
   if (mode !== 'live' || !ME_USER || Date.now() - LAST_SYNC < 20000) return;
   LIVE_FAILS = 0;
   syncData()
@@ -629,6 +635,7 @@ async function init() {
         .catch(e => {
           if (e && e.noAccess) return renderNoAccess();
           console.error('Arca / Supabase:', e);
+          cargaFallo();
           toast('Supabase: ' + (e?.message || e?.code || 'error desconocido'));
         });
     } else {
@@ -667,8 +674,7 @@ async function init() {
     }
     console.error('Arca / Supabase:', e);
     toast('Supabase: ' + (e?.message || e?.code || 'error desconocido'));
-    console.error('SUPABASE ERROR', e);
-    render();
+    cargaFallo();
   }
   setTimeout(() => {
     try {

@@ -248,6 +248,7 @@ a {
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   border: 1px solid var(--line-strong);
   background: var(--surface);
@@ -5086,6 +5087,7 @@ button.vc.on {
 }
 .tb.wide {
   width: 100%;
+  text-align: center;
 }
 .tb.warn {
   border-color: var(--bad);
@@ -5216,7 +5218,8 @@ button.vc.on {
 .lt .lmeta {
   font-size: 0.8rem;
 }
-.lnext {
+.lt b.lnext {
+  font-size: inherit;
   color: var(--accent);
 }
 .bigkey.sm {
@@ -5316,7 +5319,7 @@ button.vc.on {
     opacity: 1;
   }
   .nav {
-    font-size: 0.6rem !important;
+    font-size: 0.69rem !important;
   }
   .mbar .mt {
     display: none;
@@ -5594,15 +5597,21 @@ button.vc.on {
   .day {
     border-left: 0;
     border-top: 1.5px solid var(--line-strong);
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 62px 1fr;
     align-items: center;
+    row-gap: 0;
     padding: 10px 12px;
   }
   .day:first-child {
     border-top: 0;
   }
+  .day > :not(.dh) {
+    grid-column: 2;
+  }
   .day .dh {
+    grid-row: 1 / span 9;
+    align-self: start;
     width: 62px;
     flex-direction: column;
     align-items: flex-start;

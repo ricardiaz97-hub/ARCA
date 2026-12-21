@@ -146,7 +146,9 @@ function healPdfs() {
       }
     }
 }
-function render() {
+/* dir: solo al volver con Atrás (-1) o Adelante (1); si no, se calcula por el orden del menú. false = sin animación (teclado) */
+let VISTA_PREV = null;
+function render(dir) {
   if (DRAG) return;
   if (mode !== 'live' || !ME_USER) {
     if (mode !== 'live' && mode !== 'loading') renderAuth();
@@ -164,6 +166,17 @@ function render() {
     fid = a && a.id && $('#main').contains(a) ? a.id : null,
     sel = fid && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null,
     val = fid && a.tagName === 'INPUT' && !a.dataset.tkadd ? a.value : null;
+  const antes = vistaClave(vistaActual()),
+    clave = antes + '|' + CARGA,
+    cambio = clave !== VISTA_PREV?.clave,
+    foto = movAntes(),
+    alto = scrollY;
+  if (cambio && typeof dir !== 'number' && dir !== false) {
+    const L = navList().map(n => n[0]),
+      a = L.indexOf(VISTA_PREV?.route),
+      b = L.indexOf(ui.route);
+    dir = a < 0 || b < 0 || a === b ? 0 : Math.sign(b - a);
+  }
   renderNav();
   document.body.classList.toggle('simple', ui.route === 'turno');
   document.body.dataset.route = ui.route;
@@ -187,7 +200,8 @@ function render() {
     }[ui.route] || vInicio;
   /* En otros espacios (JEV+) las pantallas vienen de su propio archivo (jev.js) */
   const sv = SPACE !== 'philly' && typeof window.spaceView === 'function' ? window.spaceView(SPACE, ui.route) : null;
-  $('#main').innerHTML = mode === 'local' && isEmpty() && ui.route !== 'inicio' && ui.route !== 'turno' ? noConn() : (sv || v)();
+  $('#main').innerHTML =
+    CARGA !== 'lista' ? vCarga() : mode === 'local' && isEmpty() && ui.route !== 'inicio' && ui.route !== 'turno' ? noConn() : (sv || v)();
   if (fid) {
     const el = document.getElementById(fid);
     if (el) {
@@ -212,19 +226,17 @@ function render() {
   const wk = document.querySelector('.weekwrap'),
     td = document.querySelector('.day.today');
   if (wk && td && wk.scrollWidth > wk.clientWidth && wk.scrollLeft === 0) wk.scrollLeft = td.offsetLeft - 8;
+  VISTA_PREV = { clave: vistaClave(vistaActual()) + '|' + CARGA, route: ui.route };
+  if (dir === false) $('#main').classList.remove('entra');
+  else movDespues(foto, cambio, dir);
+  anotaVista(antes, alto);
 }
 function go(r, anim = true) {
   ui.route = r;
   ui.serviceId = null;
   ui.devoId = null;
-  try {
-    history.replaceState(null, '', '#' + r);
-  } catch (e) {
-    location.hash = r;
-  }
-  render();
+  render(anim ? undefined : false);
   window.scrollTo(0, 0);
-  if (anim) enterMain();
 }
 
 /* ---------- events ---------- */
@@ -290,9 +302,6 @@ document.addEventListener('click', async e => {
   if (dvo) {
     ui.route = 'devocionales';
     ui.devoId = dvo.dataset.devo;
-    try {
-      history.replaceState(null, '', '#devocionales');
-    } catch (_) {}
     render();
     window.scrollTo(0, 0);
     return;
@@ -502,13 +511,13 @@ document.addEventListener('click', async e => {
     ui.serviceId = d.svc;
     render();
     window.scrollTo(0, 0);
-    return enterMain();
+    return;
   }
   if ('back' in d) {
     ui.svcEdit = false;
     ui.serviceId = null;
     render();
-    return enterMain();
+    return;
   }
   if (d.task) return editTask(byId('tasks', d.task) || {});
   if (d.person) return editPerson(byId('people', d.person) || {});

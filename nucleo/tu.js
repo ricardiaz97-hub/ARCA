@@ -37,15 +37,16 @@ function askPass(id) {
     r.id = 'pwRoot';
     document.body.appendChild(r);
   }
-  r.innerHTML = `<div class="wz-scrim" data-pwx></div><form class="wz pw" role="dialog" aria-modal="true" aria-labelledby="pw-t" novalidate>
+  pintarVentana(
+    r,
+    `<div class="wz-scrim" data-pwx></div><form class="wz pw" role="dialog" aria-modal="true" aria-labelledby="pw-t" novalidate>
     <div class="wz-h"><b id="pw-t">Hola, ${esc(first)}</b><button type="button" class="wz-x" data-pwx aria-label="Cerrar">✕</button></div>
     <div class="wz-b"><p style="margin:0 0 12px">Este perfil es de líder. Escribe la contraseña para entrar.</p>
     <label class="wz-l">Contraseña<input id="pw-in" class="wz-in" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label>
     <p id="pw-err" class="small" role="alert" style="color:var(--bad);font-weight:700;min-height:1.2em;margin:0"></p></div>
-    <div class="wz-f"><button type="button" class="btn ghost" data-pwx>Cancelar</button><button class="btn primary" type="submit">Entrar</button></div></form>`;
-  const close = () => {
-    r.innerHTML = '';
-  };
+    <div class="wz-f"><button type="button" class="btn ghost" data-pwx>Cancelar</button><button class="btn primary" type="submit">Entrar</button></div></form>`,
+  );
+  const close = () => cerrarVentana(r);
   r.querySelectorAll('[data-pwx]').forEach(b => (b.onclick = close));
   r.querySelector('form').onsubmit = async e => {
     e.preventDefault();
@@ -673,15 +674,16 @@ function askNotifyTask(t, ids) {
     r.id = 'ntRoot';
     document.body.appendChild(r);
   }
-  r.innerHTML = `<div class="wz-scrim" data-ntx></div><div class="wz pw" role="dialog" aria-modal="true" aria-labelledby="nt-t"><div class="wz-h"><b id="nt-t">Tarea asignada</b><button class="wz-x" data-ntx aria-label="Cerrar">✕</button></div>
+  pintarVentana(
+    r,
+    `<div class="wz-scrim" data-ntx></div><div class="wz pw" role="dialog" aria-modal="true" aria-labelledby="nt-t"><div class="wz-h"><b id="nt-t">Tarea asignada</b><button class="wz-x" data-ntx aria-label="Cerrar">✕</button></div>
     <div class="wz-b"><p style="margin:0 0 10px"><b>${esc(P.map(p => p.name.split(/\s+/)[0]).join(', '))}</b> la ${P.length > 1 ? 'verán en su' : 'verá en su'} pestaña Tú y ${P.length > 1 ? 'recibirán' : 'recibirá'} un correo mañana temprano.</p><p class="small" style="margin:0 0 10px">¿Quieres avisar${P.length > 1 ? 'les' : 'le'} ya por WhatsApp?</p>
     <div class="wz-2" style="grid-template-columns:1fr">${P.map(p => `<a class="btn primary" style="justify-content:center" href="https://wa.me/${waNum(p)}?text=${encodeURIComponent(msgFor(p))}" target="_blank" rel="noopener">Avisar a ${esc(p.name.split(/\s+/)[0])}</a>`).join('')}</div></div>
-    <div class="wz-f"><span></span><button class="btn ghost" data-ntx>Listo</button></div></div>`;
+    <div class="wz-f"><span></span><button class="btn ghost" data-ntx>Listo</button></div></div>`,
+  );
   r.querySelectorAll('[data-ntx]').forEach(b =>
     b.addEventListener('click', () => {
-      setTimeout(() => {
-        r.innerHTML = '';
-      }, 50);
+      setTimeout(() => cerrarVentana(r), 50);
     }),
   );
 }
@@ -742,24 +744,22 @@ function openUpdate(id) {
     .filter(Boolean)
     .map(p => p.name.split(/\s+/)[0]);
   const draw = () => {
-    r.innerHTML = `<div class="wz-scrim" data-ux></div><div class="wz" role="dialog" aria-modal="true" aria-labelledby="up-t">
+    pintarVentana(
+      r,
+      `<div class="wz-scrim" data-ux></div><div class="wz" role="dialog" aria-modal="true" aria-labelledby="up-t">
     <div class="wz-h"><b id="up-t">Dar actualización</b><button type="button" class="wz-x" data-ux aria-label="Cerrar">✕</button></div>
     <div class="wz-b"><h2 class="wz-q" style="font-size:1.15rem;margin-bottom:6px">${esc(t.title)}</h2><p class="small" style="margin:0 0 14px">¿Cómo va esta tarea?</p>
       <div class="upd-acts"><button type="button" class="upd-a prog" data-upgo="doing" ${busy ? 'disabled' : ''}><b>Marcar como en progreso</b><span>Sigo trabajando en ella</span></button>
       <button type="button" class="upd-a fin" data-upgo="review" ${busy ? 'disabled' : ''}><b>Finalizada · Enviar a revisión</b><span>${who.length ? 'La revisa ' + esc(who.join(' o ')) : 'La revisa el encargado'}</span></button></div>
       <div class="upd-extra"><label class="upd-l"><span>Añadir notas <span class="wz-opt">(opcional)</span></span><textarea id="up-txt" rows="2" placeholder="Ej. Ya tengo 3 cotizaciones"></textarea></label>
-      ${ASSETS ? `<label class="upd-file ${file ? 'ok' : ''}"><input type="file" id="up-file" accept="application/pdf,image/png,image/jpeg,text/plain,text/csv" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11.5-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l8-8"/></svg><span>${busy ? 'Subiendo…' : file ? '✓ ' + esc(file.name) + ' · cambiar' : 'Subir documento <span class="wz-opt">(opcional)</span>'}</span></label>` : ''}</div></div></div>`;
+      ${ASSETS ? `<label class="upd-file ${file ? 'ok' : ''}"><input type="file" id="up-file" accept="application/pdf,image/png,image/jpeg,text/plain,text/csv" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11.5-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l8-8"/></svg><span>${busy ? 'Subiendo…' : file ? '✓ ' + esc(file.name) + ' · cambiar' : 'Subir documento <span class="wz-opt">(opcional)</span>'}</span></label>` : ''}</div></div></div>`,
+    );
     const ta = r.querySelector('#up-txt');
     ta.value = txt;
     ta.oninput = () => {
       txt = ta.value;
     };
-    r.querySelectorAll('[data-ux]').forEach(
-      b =>
-        (b.onclick = () => {
-          r.innerHTML = '';
-        }),
-    );
+    r.querySelectorAll('[data-ux]').forEach(b => (b.onclick = () => cerrarVentana(r)));
     const fi = r.querySelector('#up-file');
     if (fi)
       fi.onchange = async () => {
@@ -789,7 +789,7 @@ function openUpdate(id) {
             draw();
             return;
           }
-          r.innerHTML = '';
+          cerrarVentana(r);
           toast(st === 'review' ? 'Enviada a revisión. ¡Gracias!' : 'Listo: la tarea quedó en progreso.');
           render();
         }),
@@ -797,7 +797,7 @@ function openUpdate(id) {
   };
   draw();
   r.onkeydown = e => {
-    if (e.key === 'Escape') r.innerHTML = '';
+    if (e.key === 'Escape') cerrarVentana(r);
   };
 }
 function reviewPanel() {
@@ -1056,7 +1056,7 @@ function vTurno() {
 }
 /* Orden de Tú e Inicio: avisos en una fila deslizable y grupos con título (nada se quita, solo se ordena) */
 function avisosRow(parts) {
-  const L = parts.filter(h => h && String(h).trim());
+  const L = parts.flat().filter(h => h && String(h).trim());
   if (!L.length) return '';
   if (L.length === 1) return L[0];
   return `<section class="avisos" aria-label="Avisos"><div class="avisos-h"><h2 class="tgrp">Avisos</h2><span class="small avisos-sw">${L.length} · desliza para ver todos</span></div><div class="avisos-row">${L.map(h => `<div class="aviso">${h}</div>`).join('')}</div></section>`;

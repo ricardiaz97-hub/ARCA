@@ -387,9 +387,6 @@ function fdEdit(o) {
       if (!id) return;
       ui.comidaId = id;
       ui.route = 'comida';
-      try {
-        history.replaceState(null, '', '#comida');
-      } catch (_) {}
       fdPush('open')({ id });
       toast('Votación abierta. Avísale al equipo.');
       setTimeout(() => fdShare(byId(FD_COL, id)), 300);
@@ -540,12 +537,9 @@ document.addEventListener('click', async e => {
     ui.comidaId = d.fdgo;
     ui.route = 'comida';
     ui.serviceId = null;
-    try {
-      history.replaceState(null, '', '#comida');
-    } catch (_) {}
     render();
     window.scrollTo(0, 0);
-    return enterMain();
+    return;
   }
   if (!ME) {
     toast('Elige tu nombre en Tú para participar.');

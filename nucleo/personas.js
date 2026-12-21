@@ -185,15 +185,16 @@ function askUnlock(key) {
     r.id = 'pwRoot';
     document.body.appendChild(r);
   }
-  r.innerHTML = `<div class="wz-scrim" data-pwx></div><form class="wz pw" role="dialog" aria-modal="true" aria-labelledby="ul-t" novalidate>
+  pintarVentana(
+    r,
+    `<div class="wz-scrim" data-pwx></div><form class="wz pw" role="dialog" aria-modal="true" aria-labelledby="ul-t" novalidate>
     <div class="wz-h"><b id="ul-t">${esc(lockName(key))}</b><button type="button" class="wz-x" data-pwx aria-label="Cerrar">✕</button></div>
     <div class="wz-b"><p style="margin:0 0 12px">Esta vista está protegida. Escribe la contraseña para ver las tareas.</p>
     <label class="wz-l">Contraseña<input id="ul-in" class="wz-in" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label>
     <p id="ul-err" class="small" role="alert" style="color:var(--bad);font-weight:700;min-height:1.2em;margin:0"></p></div>
-    <div class="wz-f"><button type="button" class="btn ghost" data-pwx>Cancelar</button><button class="btn primary" type="submit">Ver tareas</button></div></form>`;
-  const close = () => {
-    r.innerHTML = '';
-  };
+    <div class="wz-f"><button type="button" class="btn ghost" data-pwx>Cancelar</button><button class="btn primary" type="submit">Ver tareas</button></div></form>`,
+  );
+  const close = () => cerrarVentana(r);
   r.querySelectorAll('[data-pwx]').forEach(b => (b.onclick = close));
   r.querySelector('form').onsubmit = async e => {
     e.preventDefault();

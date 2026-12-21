@@ -218,7 +218,10 @@ function moreSheetFill(L) {
 function moreSheet(open) {
   const sh = document.getElementById('moreSheet');
   if (!sh) return;
-  sh.hidden = !open;
+  clearTimeout(moreSheet.t);
+  sh.classList.toggle('cierra', !open && !sh.hidden);
+  if (open) sh.hidden = false;
+  else moreSheet.t = setTimeout(() => ((sh.hidden = true), sh.classList.remove('cierra')), 150);
   document.querySelectorAll('.nav-more').forEach(b => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
   if (open) {
     const f = sh.querySelector('.ms-i');
@@ -233,7 +236,7 @@ document.addEventListener(
       e.preventDefault();
       e.stopImmediatePropagation();
       const sh = document.getElementById('moreSheet');
-      return moreSheet(sh && sh.hidden);
+      return moreSheet(sh && (sh.hidden || sh.classList.contains('cierra')));
     }
     if (e.target.closest('[data-moreclose]')) {
       e.preventDefault();
@@ -483,7 +486,7 @@ function vServicios() {
   const row = s => {
     const st = svcStats(s);
     return `<li class="click${s.cancelled ? ' cancelled' : ''}" data-svc="${s.id}"><div class="datebox"><small>${esc(fDate(s.date, { month: 'short' }))}</small><b>${parse(s.date).getDate()}</b></div>
-    <span class="grow"><span class="trunc" style="display:block;font-weight:600">${esc(s.title)}</span><span class="muted" style="font-size:.84rem">${esc(fDate(s.date, { weekday: 'long' }))} · <span class="mono">${esc(ampm(s.time))}</span>${s.series ? ' · ' + esc(s.series) : ''} · ${(s.items || []).filter(i => i.kind !== 'header').length} elementos${(s.setlist || []).length ? ' · ' + s.setlist.length + ' alabanzas' : ''} · ${dur(svcMinutes(s))}</span></span>
+    <span class="grow"><span class="trunc" style="display:block;font-weight:600">${esc(s.title)}</span><span class="muted" style="font-size:.84rem">${esc(fDate(s.date, { weekday: 'long' }))} · <span class="mono">${esc(ampm(s.time))}</span>${s.series ? ' · ' + esc(s.series) : ''} · ${(s.items || []).filter(i => i.kind !== 'header').length} ${(s.items || []).filter(i => i.kind !== 'header').length === 1 ? 'elemento' : 'elementos'}${(s.setlist || []).length ? ' · ' + s.setlist.length + (s.setlist.length === 1 ? ' alabanza' : ' alabanzas') : ''} · ${dur(svcMinutes(s))}</span></span>
     <span class="row">${s.cancelled ? '<span class="chip">Cancelado</span>' : s.virtual ? '<span class="chip">Sin plan</span>' : ''}${st.total ? `<span class="pill st-confirmado">${st.ok}/${st.total}</span>` : ''}${st.no ? `<span class="pill st-declinado">${st.no} declinaron</span>` : ''}</span></li>`;
   };
   const up = upcomingSvcs(ui.horizon, true),
@@ -545,10 +548,10 @@ function vServiceEdit(s) {
   const order = items
     .map((i, idx) => {
       if (i.kind === 'header')
-        return `<li class="oi header" data-dix="${idx}"><span class="t"><span class="grip" data-grip aria-hidden="true"><svg viewBox="0 0 12 20" width="10" height="16" fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></span><span class="ttl">${esc(i.title)}</span><span class="dur"></span><span class="acts">${itemActs(s, i, idx)}</span></li>`;
+        return `<li class="oi header" data-dix="${idx}" data-mueve="${esc(i.id)}"><span class="t"><span class="grip" data-grip aria-hidden="true"><svg viewBox="0 0 12 20" width="10" height="16" fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span></span><span class="ttl">${esc(i.title)}</span><span class="dur"></span><span class="acts">${itemActs(s, i, idx)}</span></li>`;
       const start = hhmm(t);
       t += Number(i.minutes) || 0;
-      return `<li class="oi" data-dix="${idx}"><span class="t"><span class="grip" data-grip aria-hidden="true"><svg viewBox="0 0 12 20" width="10" height="16" fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span>${start}</span><span class="grow" style="min-width:0"><span class="ttl" style="display:block">${i.kind === 'song' && i.key ? `<span class="key">${esc(i.key)}</span>` : ''}${esc(i.title)}</span>${i.who || i.notes ? `<span class="sub">${i.who ? esc(pName(i.who)) : ''}${i.who && i.notes ? ' · ' : ''}${esc(i.notes || '')}</span>` : ''}</span><span class="dur">${i.minutes || 0} min</span><span class="acts">${itemActs(s, i, idx)}</span></li>`;
+      return `<li class="oi" data-dix="${idx}" data-mueve="${esc(i.id)}"><span class="t"><span class="grip" data-grip aria-hidden="true"><svg viewBox="0 0 12 20" width="10" height="16" fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span>${start}</span><span class="grow" style="min-width:0"><span class="ttl" style="display:block">${i.kind === 'song' && i.key ? `<span class="key">${esc(i.key)}</span>` : ''}${esc(i.title)}</span>${i.who || i.notes ? `<span class="sub">${i.who ? esc(pName(i.who)) : ''}${i.who && i.notes ? ' · ' : ''}${esc(i.notes || '')}</span>` : ''}</span><span class="dur">${i.minutes || 0} min</span><span class="acts">${itemActs(s, i, idx)}</span></li>`;
     })
     .join('');
   const total = svcMinutes(s);
@@ -594,7 +597,7 @@ function sheetRows(svc) {
     `<option value="">—</option>` + list.map(n => `<option value="${n}" ${v === n ? 'selected' : ''}>${n}</option>`).join('');
   return rows
     .map(
-      (r, i) => `<tr data-dix="${i}">
+      (r, i) => `<tr data-dix="${i}" data-mueve="${esc(r.id)}">
       <td class="n"><span class="grip" data-grip aria-hidden="true"><svg viewBox="0 0 12 20" width="10" height="16" fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span>${i + 1}</td>
       <td><input type="text" class="song" id="sl_${r.id}_song" data-sid="${svc.id}" data-sl="${r.id}" data-f="song" value="${esc(r.song)}" list="songList" placeholder="Nombre de la canción" aria-label="Canción ${i + 1}"></td>
       <td><input type="text" id="sl_${r.id}_artist" data-sid="${svc.id}" data-sl="${r.id}" data-f="artist" value="${esc(r.artist)}" placeholder="Artista" aria-label="Artista de la canción ${i + 1}"></td>
