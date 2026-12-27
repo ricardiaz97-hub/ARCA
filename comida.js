@@ -268,7 +268,7 @@ function vComida() {
     let kitHtml = '';
     if (kitchen) {
       const k = fdForKitchen(o);
-      kitHtml = `<ul class="fd-kit">${k.list.map(g => `<li><b class="fd-kit-q">${g.qty}</b><span class="grow"><b>${esc(g.name)}</b>${g.notes.map(n => `<small>${n.qty} ${esc(n.note)}</small>`).join('')}</span></li>`).join('')}<li class="fd-kit-t"><b class="fd-kit-q">${k.total}</b><span class="grow"><b>Total de artículos</b></span></li></ul>`;
+      kitHtml = `<ul class="fd-kit">${k.list.map(g => `<li><b class="fd-kit-q">${g.qty}</b><span class="grow"><b>${esc(g.name)}</b>${g.note ? `<small>${esc(g.note)}</small>` : ''}</span><span class="fd-det-p">${esc(fdKitPrice(g))}</span></li>`).join('')}<li class="fd-kit-t"><b class="fd-kit-q">${k.total}</b><span class="grow"><b>Total</b></span><b class="fd-det-p">${esc(fdKitPrice(k))}</b></li></ul>`;
     }
     orderCard = `<section class="panel"><div class="panel-h"><h2>${w ? 'Pedido en ' + esc(w.name) : 'Pedido'}</h2>${isUrl(w && w.link) ? `<a class="btn ghost sm" href="${esc(w.link)}" target="_blank" rel="noopener">Ver menú ↗</a>` : ''}</div><div class="panel-b">
       ${myBox}
@@ -278,7 +278,7 @@ function vComida() {
       ${b.rows.length ? `<div class="seg fd-seg" role="group" aria-label="Cómo ver el pedido"><button data-fdx="repme" aria-pressed="${!kitchen}">Quién pidió qué</button><button data-fdx="repkit" aria-pressed="${kitchen}">Para el restaurante</button></div>` : ''}
       ${oddHtml}
       ${kitchen ? kitHtml : eaters.length ? `<ul class="lg-pay">${allRows}</ul>` : '<p class="small muted">Nadie ha dicho que va a comer.</p>'}
-      <div class="row fd-tools" style="margin-top:12px">${b.rows.length ? `<button class="btn primary sm" data-fdx="pdf">Ver PDF</button><button class="btn sm" data-fdx="copy">Copiar para WhatsApp</button>` : ''}${ed ? `<button class="btn ghost sm" data-fdx="pay">Envío y pago</button>` : ''}${ed && !locked ? `<button class="btn ghost sm" data-fdx="addfor">Agregar por alguien</button>` : ''}</div>
+      <div class="row fd-tools" style="margin-top:12px">${b.rows.length ? `<button class="btn primary sm" data-fdx="copykit">Copiar para el restaurante</button><button class="btn sm" data-fdx="copy">Copiar con nombres</button><button class="btn sm" data-fdx="pdf">Ver PDF</button>` : ''}${ed ? `<button class="btn ghost sm" data-fdx="pay">Envío y pago</button>` : ''}${ed && !locked ? `<button class="btn ghost sm" data-fdx="addfor">Agregar por alguien</button>` : ''}</div>
     </div></section>`;
   }
 
@@ -508,7 +508,7 @@ function fdPay(o) {
   });
 }
 /* ---------- Reportes del pedido (solo leen lo guardado) ----------
-   Por persona: qué pidió cada quien y cuánto le toca. Para el restaurante: cuánto se necesita de cada cosa, sin nombres ni precios. */
+   Por persona: qué pidió cada quien y cuánto le toca. Para el restaurante: cantidad y precio total de cada cosa, sin nombres; lo que lleva nota es su propia línea. */
 const fdQty = it => Math.max(1, Number(it.qty) || 1);
 const fdTrim = x =>
   String(x || '')
@@ -529,30 +529,27 @@ const fdNotPicked = o =>
     r => pName(r.pid),
   );
 function fdForKitchen(o) {
-  const groups = new Map();
+  const names = new Map(),
+    lines = new Map();
   for (const r of fdBill(o).rows)
     for (const it of r.items) {
-      const name = fdTrim(it.name),
+      const raw = fdTrim(it.name),
         note = fdTrim(it.note),
-        k = fdKey(name) || name,
-        g = groups.get(k) || { name, qty: 0, notes: new Map() },
-        n = g.notes.get(fdKey(note)) || { note, qty: 0 };
+        k = fdKey(raw) || raw;
+      if (!names.has(k)) names.set(k, raw.charAt(0).toUpperCase() + raw.slice(1));
+      const id = k + '|' + fdKey(note),
+        g = lines.get(id) || { name: names.get(k), note, qty: 0, sum: 0, noPrice: 0 };
       g.qty += fdQty(it);
-      n.qty += fdQty(it);
-      g.notes.set(fdKey(note), n);
-      groups.set(k, g);
+      if (Number(it.price)) g.sum += Number(it.price) * fdQty(it);
+      else g.noPrice += fdQty(it);
+      lines.set(id, g);
     }
-  const list = sortBy([...groups.values()], g => norm(g.name)).map(g => {
-    const notes = sortBy([...g.notes.values()], n => norm(n.note));
-    /* Sin notas no hace falta desglosar */
-    return {
-      name: g.name.charAt(0).toUpperCase() + g.name.slice(1),
-      qty: g.qty,
-      notes: notes.some(n => n.note) ? notes.map(n => ({ qty: n.qty, note: n.note || 'normal' })) : [],
-    };
-  });
-  return { list, total: list.reduce((t, g) => t + g.qty, 0) };
+  const list = sortBy([...lines.values()], g => norm(g.name) + '|' + norm(g.note));
+  const add = f => list.reduce((t, g) => t + g[f], 0);
+  return { list, total: add('qty'), sum: add('sum'), noPrice: add('noPrice') };
 }
+/* Precio de una línea; dice si a alguno le falta el precio para no dar un total engañoso */
+const fdKitPrice = g => (!g.sum ? 'sin precio' : fdMoney(g.sum) + (g.noPrice ? ` + ${g.noPrice} sin precio` : ''));
 /* “2 pupusas” escrito en el nombre no se suma bien: hay que ponerlo en Cantidad */
 const fdOddQty = o => fdByPerson(o).flatMap(r => r.items.filter(it => /^\s*\d/.test(it.name)).map(it => ({ pid: r.pid, it })));
 const fdLinePrice = it => (Number(it.price) ? fdMoney(Number(it.price) * fdQty(it)) : 'sin precio');
@@ -578,11 +575,12 @@ function fdPeopleText(o) {
   return `🍽️ *${fdRepTitle(o)}*\n${fdRepDate(o)}\n*Quién pidió qué*\n\n${each.join('\n\n')}\n\n────────────\nComida: ${fdMoney(b.food)}${b.extra ? `\nEnvío y propina: ${fdMoney(b.extra)}` : ''}\n*TOTAL: ${fdMoney(b.total)}*${miss.length ? `\n\nFalta que escojan: ${miss.map(r => pName(r.pid)).join(', ')}` : ''}`;
 }
 function fdKitchenText(o) {
-  const { list, total } = fdForKitchen(o),
+  const k = fdForKitchen(o),
+    { list, total } = k,
     w = fdWinner(o);
   return `*Pedido${w ? ' para ' + w.name : ''}*\n${fdRepDate(o)}\n\n${list
-    .map(g => [`*${g.qty} × ${g.name}*`, ...g.notes.map(n => `   • ${n.qty} ${n.note}`)].join('\n'))
-    .join('\n')}\n\n*Total: ${total} ${total === 1 ? 'artículo' : 'artículos'}*`;
+    .map(g => `• *${g.qty} × ${g.name}*${g.note ? ` (${g.note})` : ''} — ${fdKitPrice(g)}`)
+    .join('\n')}\n\n${total} ${total === 1 ? 'artículo' : 'artículos'}\n*TOTAL: ${fdKitPrice(k)}*`;
 }
 async function fdPdf(o, kitchen) {
   toast('Armando el PDF…');
@@ -647,31 +645,30 @@ async function fdPdf(o, kitchen) {
     rule(y, acc, 1.6);
     y -= 14;
     if (kitchen) {
-      const { list, total } = fdForKitchen(o);
-      for (const g of list) {
-        const name = wrap(g.name, hb, 14, R - M - 56),
-          notes = g.notes.map(n => wrap(`${n.qty}  ${n.note}`, hf, 11, R - M - 70));
-        const h = name.length * 18 + notes.reduce((t, n) => t + n.length * 15, 0) + 12;
-        need(Math.min(h, 600));
+      const k = fdForKitchen(o);
+      for (const g of k.list) {
+        const name = wrap(g.name, hb, 14, R - M - 190),
+          note = g.note ? wrap(g.note, hf, 11, R - M - 190) : [];
+        need(Math.min(name.length * 18 + note.length * 15 + 12, 600));
         right(String(g.qty), M + 34, y - 15, 17, hb, acc);
+        right(fdKitPrice(g), R - 12, y - 14, 12, hf, g.sum ? ink : gray);
         for (const l of name) {
           text(l, M + 56, y - 14, 14, hb);
           y -= 18;
         }
-        for (const n of notes)
-          n.forEach((l, i) => {
-            need(15);
-            text(l, M + (i ? 82 : 66), y - 11, 11, hf, gray);
-            y -= 15;
-          });
+        for (const l of note) {
+          need(15);
+          text(l, M + 56, y - 11, 11, hf, gray);
+          y -= 15;
+        }
         y -= 5;
         rule(y);
         y -= 7;
       }
       need(40);
       pg.drawRectangle({ x: M, y: y - 32, width: R - M, height: 32, color: soft });
-      text('Total de artículos', M + 12, y - 21, 13, hb);
-      right(String(total), R - 12, y - 22, 16, hb, acc);
+      text(`Total · ${k.total} ${k.total === 1 ? 'artículo' : 'artículos'}`, M + 12, y - 21, 13, hb);
+      right(fdKitPrice(k), R - 12, y - 22, 16, hb, acc);
     } else {
       const b = fdBill(o);
       fdByPerson(o).forEach((r, i) => {
@@ -743,7 +740,7 @@ async function fdPdf(o, kitchen) {
     await openPdf(new Blob([await doc.save()], { type: 'application/pdf' }), name, { file: name + '.pdf' });
   } catch (e) {
     console.error(e);
-    toast('No se pudo armar el PDF. Usa “Copiar para WhatsApp”.');
+    toast('No se pudo armar el PDF. Usa los botones de copiar.');
   }
 }
 function fdShare(o) {
@@ -851,8 +848,9 @@ document.addEventListener('click', async e => {
       return render();
     case 'pdf':
       return fdPdf(o, ui.fdRep === 'kit');
+    case 'copykit':
     case 'copy': {
-      const txt = ui.fdRep === 'kit' ? fdKitchenText(o) : fdPeopleText(o);
+      const txt = d.fdx === 'copykit' ? fdKitchenText(o) : fdPeopleText(o);
       try {
         await navigator.clipboard.writeText(txt);
         toast('Pedido copiado. Pégalo en WhatsApp.');

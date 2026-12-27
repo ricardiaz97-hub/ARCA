@@ -259,13 +259,29 @@ T.push([
       };
     });
     igual(
-      [x.k.total, x.k.list.map(g => g.qty), x.k.list[0].notes.map(n => n.qty + ' ' + n.note)],
-      [6, [5, 1], ['2 normal', '3 sin curtido']],
+      [x.k.total, x.k.list.map(g => [g.qty, g.name, g.note, g.sum])],
+      [
+        6,
+        [
+          [2, 'Pupusas de queso', '', 2],
+          [3, 'Pupusas de queso', 'sin curtido', 3],
+          [1, 'Soda', '', 0],
+        ],
+      ],
       'sumas',
     );
-    igual(x.nombres.some(n => x.kt.includes(n)) || x.kt.includes('$'), false, 'el del restaurante lleva nombres o precios');
+    igual(
+      x.nombres.some(n => x.kt.includes(n)),
+      false,
+      'el del restaurante lleva nombres',
+    );
+    igual(
+      x.kt.includes('• *3 × Pupusas de queso* (sin curtido) — $3.00') && x.kt.includes('*TOTAL: $5.00 + 1 sin precio*'),
+      true,
+      'precios del restaurante',
+    );
     igual(x.nombres.every(n => x.pt.includes(n)) && x.pt.includes('*TOTAL: $7.00*'), true, 'el de personas');
-    igual([x.ve.includes('Total de artículos'), x.sobra, x.escribio], [true, 0, 0], 'pantalla');
+    igual([x.ve.includes('$5.00 + 1 sin precio'), x.sobra, x.escribio], [true, 0, 0], 'pantalla');
   },
 ]);
 /* 5. Sin internet al abrir: aviso con “Reintentar”, nunca se queda cargando */
