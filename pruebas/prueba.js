@@ -224,6 +224,50 @@ T.push([
     await espera(p, () => !drawerOpen);
   },
 ]);
+T.push([
+  'Reportes de comida: por persona y para el restaurante',
+  { ancho: 360 },
+  async p => {
+    const x = await p.evaluate(() => {
+      const o = { ...byId('comidas', 'co1'), status: 'pidiendo', winner: 'o2', delivery: 2 };
+      const it = (id, name, qty, price, note = '') => ({ id, name, qty, price, note });
+      const [a, b] = S.people.map(q => q.id);
+      S.comidas = [
+        o,
+        {
+          id: 'co1~' + a,
+          kind: 'me',
+          order: 'co1',
+          pid: a,
+          ans: 'como',
+          items: [it('1', 'Pupusas de queso', 2, 1), it('2', 'Soda', 1, '')],
+        },
+        { id: 'co1~' + b, kind: 'me', order: 'co1', pid: b, ans: 'como', items: [it('3', 'pupusa de Queso ', 3, 1, 'sin curtido')] },
+      ];
+      ui.comidaId = 'co1';
+      go('comida');
+      const n = window.__escrituras.length;
+      document.querySelector('[data-fdx="repkit"]').click();
+      return {
+        k: fdForKitchen(o),
+        kt: fdKitchenText(o),
+        pt: fdPeopleText(o),
+        nombres: [pName(a), pName(b)],
+        ve: document.querySelector('.fd-kit').innerText,
+        sobra: document.documentElement.scrollWidth - innerWidth,
+        escribio: window.__escrituras.length - n,
+      };
+    });
+    igual(
+      [x.k.total, x.k.list.map(g => g.qty), x.k.list[0].notes.map(n => n.qty + ' ' + n.note)],
+      [6, [5, 1], ['2 normal', '3 sin curtido']],
+      'sumas',
+    );
+    igual(x.nombres.some(n => x.kt.includes(n)) || x.kt.includes('$'), false, 'el del restaurante lleva nombres o precios');
+    igual(x.nombres.every(n => x.pt.includes(n)) && x.pt.includes('*TOTAL: $7.00*'), true, 'el de personas');
+    igual([x.ve.includes('Total de artículos'), x.sobra, x.escribio], [true, 0, 0], 'pantalla');
+  },
+]);
 /* 5. Sin internet al abrir: aviso con “Reintentar”, nunca se queda cargando */
 T.push([
   'Si no cargan los datos hay botón para reintentar',

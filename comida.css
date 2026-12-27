@@ -334,6 +334,80 @@
   display: none;
 }
 
+/* Reportes del pedido */
+.fd-seg {
+  margin: 0 0 12px;
+}
+.lg-pay li.fd-per {
+  flex-wrap: wrap;
+  padding: 10px 0;
+}
+.fd-per > .grow {
+  min-width: 0;
+}
+.fd-per > .grow > .fd-warn {
+  display: block;
+}
+.fd-per > .grow > .fd-warn:empty {
+  display: none;
+}
+.fd-det,
+.fd-kit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fd-det {
+  flex: 0 0 100%;
+  padding-left: 44px;
+}
+.lg-pay .fd-det li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  border: 0;
+  font-size: 0.88rem;
+}
+.fd-det li > b {
+  min-width: 26px;
+  color: var(--acc-hi);
+  white-space: nowrap;
+}
+.fd-det .grow,
+.fd-kit .grow {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fd-det small,
+.fd-kit small {
+  display: block;
+  color: var(--muted);
+}
+.fd-det-p {
+  white-space: nowrap;
+  color: var(--muted);
+}
+.fd-kit li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.fd-kit li:first-child {
+  border-top: 0;
+}
+.fd-kit-q {
+  min-width: 34px;
+  text-align: right;
+  font-size: 1.25rem;
+  color: var(--acc-hi);
+}
+.fd-kit .fd-kit-t {
+  border-top: 1px solid var(--acc);
+}
+
 /* Avisos en el teléfono (push.js) */
 .pu-card .pu-row {
   display: flex;
